@@ -4,9 +4,10 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.1.2）
+- `app/`　Electron 桌面应用源码（v0.1.3）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
+- `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
 
 ## 开发与打包
 
@@ -14,7 +15,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.2.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.3.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -29,15 +30,23 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.2.exe
 - 落地页：<https://dayuxueai.github.io/hsscm-piaojutai/>
 - 公告 feed：<https://dayuxueai.github.io/hsscm-piaojutai/feed.json>
 - 下载（Releases）：<https://github.com/dayuxueai/hsscm-piaojutai/releases/latest>
-- `app/config.js` 的 `FEED_URL` 已填 Pages 地址；`docs/index.html` 的大小/SHA-256 按当前 v0.1.2 安装包填好（见下）。
+- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.1.3 安装包填好（见下）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.1.2.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.1.3.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe（旧版本保留）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
+
+## 版本记录
+
+### v0.1.2 → v0.1.3（2027-01-01）
+
+- 注册申请通道接通：`app/config.js` 的 `API_BASE` 指向 `https://ai-01.tailec0fb8.ts.net`；`apply:submit` 超时 6s → 20s
+- 启动卡申请提示细化：成功 / 未开通 / 24h 频控 / 邮箱不收信或停用 / 发信失败 / 超时
+- `docs/feed.json` 与 `app/renderer/feed.json` 升 0.1.3
 
 ## 改名记录
 
@@ -60,6 +69,7 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.2.exe
 
 ## 版本
 
+- `v0.1.3` 2027-01-01　注册申请通道接通（API_BASE 指向 Funnel），申请结果提示细化，申请超时 20 秒；功能同 v0.1.2
 - `v0.1.2` 2026-12-31　项目名统一为「汉塑供应链智能体-票据台」，仓库与 Pages 地址改为 `hsscm-piaojutai`，内置公告地址同步切换；功能同 v0.1.1
 - `v0.1.1` 2026-12-31　正式定名「票搭子」+ 标语「有搭子，不费事。」；安装包/窗口/图标角标/官网/协议页同步更名；功能同 v0.1.0
 - `v0.1.0` 2026-12-31　首个安装版：启动卡、更新提示、广告位、注册申请通道；登录与主界面 v0.2 接入
