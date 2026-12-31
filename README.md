@@ -1,10 +1,10 @@
-# 票搭子
+# 汉塑供应链智能体-票据台 · 票搭子
 
 > 有搭子，不费事。
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.1.1）
+- `app/`　Electron 桌面应用源码（v0.1.2）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 
@@ -14,7 +14,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.1.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.2.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -24,27 +24,35 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.1.exe
 
 ## 上线信息（已配置好）
 
-- 仓库：<https://github.com/dayuxueai/hansu-piaojutai>（仓库名沿用，Pages 地址不变）
-- 落地页：<https://dayuxueai.github.io/hansu-piaojutai/>
-- 公告 feed：<https://dayuxueai.github.io/hansu-piaojutai/feed.json>
-- 下载（Releases）：<https://github.com/dayuxueai/hansu-piaojutai/releases/latest>
-- `app/config.js` 的 `FEED_URL` 已填 Pages 地址；`docs/index.html` 的大小/SHA-256 按当前 v0.1.1 安装包填好（见下）。
+- 项目名：**汉塑供应链智能体-票据台**；产品名：**票搭子**
+- 仓库：<https://github.com/dayuxueai/hsscm-piaojutai>
+- 落地页：<https://dayuxueai.github.io/hsscm-piaojutai/>
+- 公告 feed：<https://dayuxueai.github.io/hsscm-piaojutai/feed.json>
+- 下载（Releases）：<https://github.com/dayuxueai/hsscm-piaojutai/releases/latest>
+- `app/config.js` 的 `FEED_URL` 已填 Pages 地址；`docs/index.html` 的大小/SHA-256 按当前 v0.1.2 安装包填好（见下）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.1.1.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.1.2.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe（旧版本保留）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
-## 改名记录（v0.1.0 → v0.1.1，2026-12-31）
+## 改名记录
+
+### v0.1.1 → v0.1.2（2026-12-31）
+
+- 项目名（对外统一称谓）：汉塑票据台 / 汉塑票据平台 → **汉塑供应链智能体-票据台**；产品名 **票搭子** 不变
+- GitHub 仓库名：`hansu-piaojutai` → **`hsscm-piaojutai`**；Pages 地址随之变为 <https://dayuxueai.github.io/hsscm-piaojutai/>
+- `app/config.js` 的 `FEED_URL`、`docs/index.html` 下载链接、`feed.json` 更新地址全部切到新仓库
+
+### v0.1.0 → v0.1.1（2026-12-31）
 
 - 产品名：汉塑票据台 → **票搭子**；标语：**有搭子，不费事。**
 - `package.json`：`name` → `piaodazi`，`appId` → `cn.dayuai.piaodazi`，`artifactName` → `PiaoDaZi-Setup-${version}.${ext}`
 - 窗口标题 / 进程内 API：`window.hansu` → `window.piaodazi`；localStorage 键 `hansu_v1_*` → `piaodazi_v1_*`（旧版缓存不继承，无用户数据）
 - 用户数据目录随产品名变为 `%APPDATA%\票搭子`
-- 未改：GitHub 仓库名 `hansu-piaojutai`、Pages 地址、`FEED_URL`
 
 ## feed.json 怎么改
 
@@ -52,5 +60,6 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.1.exe
 
 ## 版本
 
+- `v0.1.2` 2026-12-31　项目名统一为「汉塑供应链智能体-票据台」，仓库与 Pages 地址改为 `hsscm-piaojutai`，内置公告地址同步切换；功能同 v0.1.1
 - `v0.1.1` 2026-12-31　正式定名「票搭子」+ 标语「有搭子，不费事。」；安装包/窗口/图标角标/官网/协议页同步更名；功能同 v0.1.0
-- `v0.1.0` 2026-12-31　首个安装版（汉塑票据台）：启动卡、更新提示、广告位、注册申请通道；登录与主界面 v0.2 接入
+- `v0.1.0` 2026-12-31　首个安装版：启动卡、更新提示、广告位、注册申请通道；登录与主界面 v0.2 接入
