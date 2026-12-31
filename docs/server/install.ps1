@@ -7,6 +7,7 @@
 #   HS_SMTP_PASS  QQ Mail SMTP auth code (if not set, script asks)
 
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $Root = if ($env:HS_ROOT) { $env:HS_ROOT } else { 'E:\HansuData' }
 $Base = 'https://dayuxueai.github.io/hsscm-piaojutai/server'
 $NoTask = ($env:HS_NOTASK -eq '1')
@@ -81,13 +82,13 @@ if (-not (Test-Path $envFile)) {
     'SMTP_HOST=smtp.qq.com',
     'SMTP_PORT=465',
     'SMTP_USER=690772031@qq.com',
-    'SMTP_PASS=' + $smtpPass,
+    ('SMTP_PASS=' + $smtpPass),
     'ADMIN_EMAIL=690772031@qq.com',
-    'MAIL_FROM_NAME=' + $mailName,
+    ('MAIL_FROM_NAME=' + $mailName),
     'REVIEW_MODE=auto',
     'AGREEMENT_VERSION=2026-12-31',
-    'HMAC_SECRET=' + $hex1,
-    'TOKEN_SECRET=' + $hex2,
+    ('HMAC_SECRET=' + $hex1),
+    ('TOKEN_SECRET=' + $hex2),
     'TRUST_PROXY=1'
   )
   [IO.File]::WriteAllText($envFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
