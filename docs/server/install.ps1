@@ -30,7 +30,7 @@ function Get-LocalHealth {
     $ns.Write($req, 0, $req.Length)
     $sr = New-Object IO.StreamReader($ns, [Text.Encoding]::UTF8)
     $txt = $sr.ReadToEnd()
-    if ($txt -match '(?s)^HTTP/1\.1 200[^\r\n]*\r\n\r\n(.*)$') { return $Matches[1].Trim() }
+    if ($txt -match '(?s)^HTTP/1\.1 200.*?\r\n\r\n(.*)$') { return $Matches[1].Trim() }
     return ''
   } catch {
     return $null
