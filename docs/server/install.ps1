@@ -17,11 +17,33 @@ Write-Host ''
 Write-Host '== PiaoDaZi auth server installer =='
 Write-Host ('Install root : ' + $Root)
 
+function Get-LocalHealth {
+  param([int]$P)
+  $tcp = New-Object System.Net.Sockets.TcpClient
+  try {
+    $iar = $tcp.BeginConnect('127.0.0.1', $P, $null, $null)
+    if (-not $iar.AsyncWaitHandle.WaitOne(1500)) { return $null }
+    $tcp.EndConnect($iar)
+    $ns = $tcp.GetStream()
+    $ns.ReadTimeout = 2000
+    $req = [Text.Encoding]::ASCII.GetBytes("GET /health HTTP/1.1`r`nHost: 127.0.0.1`r`nConnection: close`r`n`r`n")
+    $ns.Write($req, 0, $req.Length)
+    $sr = New-Object IO.StreamReader($ns, [Text.Encoding]::UTF8)
+    $txt = $sr.ReadToEnd()
+    if ($txt -match '(?s)^HTTP/1\.1 200[^\r\n]*\r\n\r\n(.*)$') { return $Matches[1].Trim() }
+    return ''
+  } catch {
+    return $null
+  } finally {
+    try { $tcp.Close() } catch {}
+  }
+}
+
 # 1. node check
 $cmd = Get-Command node -ErrorAction SilentlyContinue
 if (-not $cmd) {
   Write-Host 'ERROR: node.exe not found. Install Node.js LTS first, then reopen PowerShell.'
-  exit 1
+  return
 }
 $nodeExe = $cmd.Source
 $nodeVer = (& $nodeExe -v)
@@ -120,27 +142,76 @@ if ($NoTask) {
     Write-Host ('  WARNING: scheduled task failed: ' + $_.Exception.Message)
     Write-Host '  Run PowerShell as Administrator and run this installer again.'
   }
-  & netsh.exe advfirewall firewall add rule name="PiaoDaZiAuth 8787" dir=in action=allow protocol=TCP localport=8787 profile=private | Out-Null
-  Write-Host '  firewall rule added (private profile, TCP 8787)'
+  & netsh.exe advfirewall firewall delete rule name="PiaoDaZiAuth 8787" | Out-Null
+  & netsh.exe advfirewall firewall add rule name="PiaoDaZiAuth 8787" dir=in action=allow protocol=TCP localport=8787 profile=any | Out-Null
+  Write-Host '  firewall rule added (TCP 8787, all profiles)'
 
-  # 6. health check
+  # 6. health check (raw socket, proxy-free)
   Start-Sleep -Seconds 3
   $ok = $false
-  for ($i = 1; $i -le 5; $i++) {
-    try {
-      $h = Invoke-WebRequest -UseBasicParsing -Uri ('http://127.0.0.1:' + $Port + '/health') -TimeoutSec 5
-      Write-Host ('HEALTH OK: ' + $h.Content)
+  $health = $null
+  for ($i = 1; $i -le 6; $i++) {
+    $health = Get-LocalHealth -P $Port
+    if ($health) {
+      Write-Host ('HEALTH OK: ' + $health)
       $ok = $true
       break
-    } catch {
-      Start-Sleep -Seconds 2
     }
+    Start-Sleep -Seconds 1
   }
   if (-not $ok) {
-    Write-Host 'HEALTH CHECK FAILED. Last lines of logs\server.log:'
+    Write-Host ''
+    Write-Host 'HEALTH CHECK FAILED. Diagnostics (please take a photo of everything below):'
+    $t = Get-ScheduledTask -TaskName 'PiaoDaZiAuth' -ErrorAction SilentlyContinue
+    if ($t) {
+      $ti = Get-ScheduledTaskInfo -TaskName 'PiaoDaZiAuth' -ErrorAction SilentlyContinue
+      Write-Host ('  task state  : ' + $t.State + ' | last result : ' + $ti.LastTaskResult + ' (0x' + ('{0:X8}' -f $ti.LastTaskResult) + ')')
+      Write-Host ('  task action : ' + $t.Actions[0].Execute + ' ' + $t.Actions[0].Arguments)
+    } else {
+      Write-Host '  task state  : NOT FOUND'
+    }
+    $ls = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if ($ls) { Write-Host '  port 8787   : LISTENING' } else { Write-Host '  port 8787   : NOT listening' }
     $logFile = Join-Path $Root 'logs\server.log'
-    if (Test-Path $logFile) { Get-Content $logFile -Tail 12 | ForEach-Object { Write-Host ('  ' + $_) } }
-    exit 1
+    Write-Host '  --- server.log (tail 15) ---'
+    if (Test-Path $logFile) { Get-Content $logFile -Tail 15 | ForEach-Object { Write-Host ('  ' + $_) } } else { Write-Host '  (no server.log)' }
+    Write-Host '  --- foreground node test (4s) ---'
+    $fgOut = Join-Path $env:TEMP 'pd_fg_out.log'
+    $fgErr = Join-Path $env:TEMP 'pd_fg_err.log'
+    Remove-Item $fgOut, $fgErr -ErrorAction SilentlyContinue
+    try {
+      $fg = Start-Process -FilePath $nodeExe -ArgumentList ('"' + $serverJs + '"') -WorkingDirectory (Split-Path $serverJs -Parent) -RedirectStandardOutput $fgOut -RedirectStandardError $fgErr -PassThru -WindowStyle Hidden
+      Start-Sleep -Seconds 4
+      if ($fg.HasExited) { Write-Host ('  node exited quickly, code=' + $fg.ExitCode) } else { Write-Host '  node stays alive in foreground (killing test copy)'; Stop-Process -Id $fg.Id -Force -ErrorAction SilentlyContinue }
+    } catch {
+      Write-Host ('  foreground test error: ' + $_.Exception.Message)
+    }
+    foreach ($f in @($fgOut, $fgErr)) {
+      if (Test-Path $f) { Get-Content $f -ErrorAction SilentlyContinue | Select-Object -First 20 | ForEach-Object { Write-Host ('  | ' + $_) } }
+    }
+    Write-Host ''
+    Write-Host 'Window will stay open. Take a photo of this screen, then press Enter to close.'
+    [void](Read-Host)
+    return
+  }
+
+  # 7. public entry: Tailscale Funnel on local port 8787 (free, fixed URL)
+  if ($env:HS_NOFUNNEL -ne '1') {
+    $tsCandidates = @('C:\Program Files\Tailscale\tailscale.exe', 'C:\Program Files (x86)\Tailscale\tailscale.exe')
+    $ts = $null
+    foreach ($c in $tsCandidates) { if (Test-Path $c) { $ts = $c; break } }
+    if ($ts) {
+      Write-Host ''
+      Write-Host '-> enabling Tailscale Funnel for port 8787 ...'
+      $funnelOut = & $ts funnel --bg 8787 2>&1
+      $funnelOut | ForEach-Object { Write-Host ('  ' + $_) }
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host '  WARNING: funnel command failed. Run this line manually later:'
+        Write-Host ('  & "' + $ts + '" funnel --bg 8787')
+      }
+    } else {
+      Write-Host '  WARNING: tailscale.exe not found. Enable Funnel manually on the machine that runs Tailscale.'
+    }
   }
 }
 
