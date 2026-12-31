@@ -122,6 +122,22 @@ if (-not (Test-Path $envFile)) {
   Write-Host ('-> keep existing ' + $envFile)
 }
 
+# 4b. normalise PORT in secrets/.env to 8787 (a stale PORT line must not hijack the service)
+$envText = [IO.File]::ReadAllText($envFile)
+$hadPort = $false
+$envOut = @()
+foreach ($ln in ($envText -split "`r?`n")) {
+  if ($ln -match '^\s*PORT\s*=') {
+    if ($ln.Trim() -ne 'PORT=8787') { Write-Host ('  fixing PORT line in .env (was: ' + $ln.Trim() + ')') }
+    if (-not $hadPort) { $envOut += 'PORT=8787'; $hadPort = $true }
+  } elseif ($ln -ne '') {
+    $envOut += $ln
+  }
+}
+if (-not $hadPort) { $envOut += 'PORT=8787' }
+[IO.File]::WriteAllText($envFile, (($envOut -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
+Write-Host ('-> .env PORT=8787 locked (env:PORT=' + $(if ($env:PORT) { $env:PORT } else { 'unset' }) + ', secrets/.env takes precedence)')
+
 # 5. register scheduled task (start at boot, no login required) + firewall (private only)
 if ($NoTask) {
   Write-Host '-> HS_NOTASK=1 : skip scheduled task and firewall'
@@ -134,6 +150,8 @@ if ($NoTask) {
     $trigger = New-ScheduledTaskTrigger -AtStartup
     $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+    try { Stop-ScheduledTask -TaskName 'PiaoDaZiAuth' -ErrorAction SilentlyContinue } catch {}
+    Start-Sleep -Milliseconds 700
     Register-ScheduledTask -TaskName 'PiaoDaZiAuth' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
     Start-ScheduledTask -TaskName 'PiaoDaZiAuth'
     $taskOk = $true
@@ -169,6 +187,18 @@ if ($NoTask) {
       Write-Host ('  task action : ' + $t.Actions[0].Execute + ' ' + $t.Actions[0].Arguments)
     } else {
       Write-Host '  task state  : NOT FOUND'
+    }
+    Write-Host ('  system env PORT : ' + $(if ($env:PORT) { $env:PORT } else { '(not set)' }))
+    $portHit = Select-String -Path $envFile -Pattern '^\s*PORT\s*=' -ErrorAction SilentlyContinue | Select-Object -First 1
+    Write-Host ('  .env PORT line  : ' + $(if ($portHit) { $portHit.Line } else { '(missing)' }))
+    foreach ($pp in @(8080, 8787)) {
+      $c = Get-NetTCPConnection -LocalPort $pp -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($c) {
+        $pr = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
+        Write-Host ('  port ' + $pp + '     : LISTENING by pid ' + $c.OwningProcess + ' ' + $(if ($pr) { $pr.ProcessName } else { '?' }))
+      } else {
+        Write-Host ('  port ' + $pp + '     : free')
+      }
     }
     $ls = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
     if ($ls) { Write-Host '  port 8787   : LISTENING' } else { Write-Host '  port 8787   : NOT listening' }
