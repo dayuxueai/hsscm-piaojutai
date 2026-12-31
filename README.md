@@ -18,13 +18,15 @@ npm run dist       # 打包 → dist/HansuPiaojutai-Setup-0.1.0.exe
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
 `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`。）
 
+打包配置说明：`build.compression = maximum`；`build.electronDist` 指向仓库外的精简运行时 `.build/electron-slim`（由 `app/node_modules/electron/dist` 复制，仅保留 `zh-CN`/`en-US` 语言包并去掉未使用的 `dxcompiler.dll`），这样安装包从 116 MB 压到约 101 MB。缺这个目录时把 `electronDist` 改回 `node_modules/electron/dist` 即可。
+
 ## 上线信息（已配置好）
 
 - 仓库：<https://github.com/dayuxueai/hansu-piaojutai>
 - 落地页：<https://dayuxueai.github.io/hansu-piaojutai/>
 - 公告 feed：<https://dayuxueai.github.io/hansu-piaojutai/feed.json>
 - 下载（Releases）：<https://github.com/dayuxueai/hansu-piaojutai/releases/latest>
-- 已就位：4 处 `OWNER/REPO` 已替换为 `dayuxueai/hansu-piaojutai`；`app/config.js` 的 `FEED_URL` 已填 Pages 地址；`docs/index.html` 的大小/SHA-256 已按当前 v0.1.0 安装包填好（`abfe6a0a…`）。
+- 已就位：4 处 `OWNER/REPO` 已替换为 `dayuxueai/hansu-piaojutai`；`app/config.js` 的 `FEED_URL` 已填 Pages 地址；`docs/index.html` 的大小/SHA-256 已按当前 v0.1.0 安装包填好（`becc010b…`，约 101 MB）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/HansuPiaojutai-Setup-<版本>.exe`；

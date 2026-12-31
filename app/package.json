@@ -18,7 +18,8 @@
   "build": {
     "appId": "cn.dayuai.hansu.piaojutai",
     "productName": "汉塑票据台",
-    "electronDist": "node_modules/electron/dist",
+    "electronDist": "../.build/electron-slim",
+    "compression": "maximum",
     "directories": {
       "output": "../dist"
     },

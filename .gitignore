@@ -9,3 +9,5 @@ Thumbs.db
 汉塑报销流水线_设计稿_v1.md
 软件发布与账号系统_零成本方案_v1.md
 prototype/
+.build/
+tools/_*
