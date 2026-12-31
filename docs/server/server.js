@@ -40,9 +40,13 @@ function loadEnvFile(file) {
 }
 const fileEnv = loadEnvFile(SECRETS_FILE);
 function E(k, d) {
-  const v = process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : fileEnv[k];
+  // .env 优先：避免机器上残留的系统环境变量（如 PORT）把服务带偏
+  const f = fileEnv[k];
+  if (f !== undefined && f !== '') return f;
+  const v = process.env[k];
   return v !== undefined && v !== '' ? v : d;
 }
+const ENV_OVERRIDES = Object.keys(fileEnv).filter((k) => process.env[k] !== undefined && process.env[k] !== '' && process.env[k] !== fileEnv[k]);
 
 const CFG = {
   HOST: E('HOST', '0.0.0.0'),
@@ -763,6 +767,8 @@ const server = http.createServer(async (req, res) => {
 
 /* ------------------------------ 启动 ------------------------------ */
 function start() {
+  if (ENV_OVERRIDES.length) log('NOTE: system env override ignored, secrets/.env wins for: ' + ENV_OVERRIDES.join(','));
+  log('config: host=' + CFG.HOST + ' port=' + CFG.PORT + ' source=' + (fileEnv.PORT ? 'secrets/.env' : (process.env.PORT ? 'system-env' : 'default')) + ' root=' + ROOT);
   server.listen(CFG.PORT, CFG.HOST, () => {
     log('piaodazi-auth v' + APP_VERSION + ' listening on ' + CFG.HOST + ':' + CFG.PORT +
       ' | root=' + ROOT + ' | review_mode=' + CFG.REVIEW_MODE +
@@ -779,7 +785,7 @@ function start() {
       } catch (e) {}
     }, 6 * 3600 * 1000).unref();
   });
-  server.on('error', (e) => { log('FATAL listen error: ' + (e && e.message)); process.exit(1); });
+  server.on('error', (e) => { log('FATAL listen error on port ' + CFG.PORT + ': ' + (e && e.message)); process.exit(1); });
   const stop = () => { try { server.close(); db.close(); } catch (e) {} process.exit(0); };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
