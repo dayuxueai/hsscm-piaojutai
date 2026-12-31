@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'">
+<title>汉塑票据台</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    background:#F2F4F2;color:#16181B;min-height:100vh;padding:26px 24px 30px;
+    -webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none!important}
+  .shell{max-width:620px;margin:0 auto}
+  .card{background:#fff;border:1px solid #E3E7EB;border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px rgba(16,24,40,.06);overflow:hidden}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 12px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:38px;height:38px;border-radius:11px;background:#24425F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;letter-spacing:.5px;flex:none}
+  .brand h1{margin:0;font-size:15px;font-weight:600;line-height:1.35}
+  .brand p{margin:2px 0 0;font-size:12px;color:#8A93A0}
+  .head-link{border:0;background:transparent;color:#24425F;font-family:inherit;font-size:12px;cursor:pointer;padding:4px 2px;flex:none}
+  .head-link:hover{text-decoration:underline}
+
+  .upd{margin:2px 22px 0}
+  .upd-bar{display:flex;align-items:center;gap:12px;background:#EEF3F8;border:1px solid #DCE7F2;border-radius:12px;padding:12px 14px}
+  .upd-dot{width:8px;height:8px;border-radius:50%;background:#24425F;flex:none}
+  .upd-txt{flex:1;min-width:0}
+  .upd-t1{font-size:13px;font-weight:500;line-height:1.4}
+  .upd-t2{font-size:12px;color:#6B7480;margin-top:3px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .upd-btn{flex:none;border:0;background:#24425F;color:#fff;font-size:12.5px;font-weight:500;padding:7px 13px;border-radius:8px;cursor:pointer;font-family:inherit}
+  .upd-btn:hover{background:#1D3550}
+  .upd-none{font-size:12px;color:#9AA3AF;padding:2px 2px 0}
+
+  .ad{margin:12px 22px 0;position:relative;border:1px solid #EDE1CB;border-radius:13px;overflow:hidden;background:#FDFAF3}
+  .ad-media{display:block;height:104px;padding:14px;text-decoration:none;position:relative;cursor:pointer;border:0;width:100%;text-align:left;font-family:inherit}
+  .ad-tag{position:absolute;top:10px;left:12px;font-size:11px;line-height:1;color:#fff;background:rgba(22,24,27,.56);border-radius:4px;padding:4px 6px;letter-spacing:.5px}
+  .ad-title{display:block;position:absolute;left:14px;right:40px;bottom:14px;font-size:17px;font-weight:600;color:#23313F;line-height:1.35}
+  .ad-close{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.72);color:#3B4652;font-size:15px;line-height:1;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center}
+  .ad-close:hover{background:#fff}
+  .ad-body{padding:0 14px 13px}
+  .ad-desc{font-size:12.5px;color:#6B7480;line-height:1.55;margin:0}
+  .ad-cta{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:500;color:#24425F;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+  .ad-cta:hover{text-decoration:underline}
+  .ad-off{margin:14px 22px 0;font-size:12px;color:#9AA3AF}
+  .ad-wait{margin:14px 22px 0;font-size:12px;color:#9AA3AF}
+
+  .acct{margin:16px 22px 0;padding:14px 0 0;border-top:1px solid #EEF1F4;display:flex;align-items:center;gap:10px;font-size:13px}
+  .acct .st{width:7px;height:7px;border-radius:50%;background:#CBD1D9;flex:none}
+  .acct.on .st{background:#2F6F5E}
+  .acct .who{flex:1;color:#3E4652;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acct a{color:#24425F;text-decoration:none;font-weight:500;cursor:pointer;flex:none}
+  .acct a:hover{text-decoration:underline}
+
+  .apply{margin:14px 22px 0;padding:16px;border:1px solid #E1E6EC;border-radius:12px;background:#F8FAFC}
+  .apply h3{margin:0 0 4px;font-size:13px;font-weight:600}
+  .apply p.sub{margin:0 0 12px;font-size:12px;color:#7A8492;line-height:1.6}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:12px;color:#4A525C;margin-bottom:5px}
+  .field input{width:100%;height:36px;border:1px solid #D8DEE5;border-radius:8px;padding:0 10px;font-family:inherit;font-size:13px;color:#16181B;background:#fff;outline:none}
+  .field input:focus{border-color:#24425F}
+  .chk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#4A525C;line-height:1.5;margin:8px 0}
+  .chk input{margin:2px 0 0}
+  .apply-actions{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .btn-ghost{border:1px solid #D8DEE5;background:#fff;color:#3E4652;font-family:inherit;font-size:13px;padding:9px 16px;border-radius:9px;cursor:pointer}
+  .btn-ghost:hover{border-color:#24425F;color:#24425F}
+  .btn-ok{border:0;background:#24425F;color:#fff;font-family:inherit;font-size:13px;font-weight:500;padding:10px 18px;border-radius:9px;cursor:pointer}
+  .btn-ok:hover{background:#1D3550}
+  .btn-ok:disabled{opacity:.55;cursor:not-allowed}
+  .apply-msg{margin:10px 0 0;font-size:12.5px;line-height:1.6}
+  .apply-msg.err{color:#B42318}
+  .apply-msg.ok{color:#2F6F5E}
+
+  .foot{padding:18px 22px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .btn-primary{border:0;background:#24425F;color:#fff;font-family:inherit;font-size:14px;font-weight:500;padding:11px 24px;border-radius:10px;cursor:pointer}
+  .btn-primary:hover{background:#1D3550}
+  .foot-note{margin:0;font-size:12px;color:#8A93A0;line-height:1.6;flex:1;min-width:180px}
+
+  .bottom{margin:14px 4px 0;font-size:11.5px;color:#9AA3AF;line-height:1.7;text-align:center}
+
+  .soon{padding:36px 30px 34px}
+  .soon-k{font-size:12px;color:#8A93A0;letter-spacing:.5px}
+  .soon h2{margin:6px 0 4px;font-size:18px;font-weight:600}
+  .soon p{margin:0 0 20px;font-size:13px;color:#6B7480;line-height:1.7}
+  .soon-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+  .soon-grid div{border:1px solid #E6EAEE;border-radius:10px;padding:12px 14px;background:#FAFBFC}
+  .soon-grid b{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+  .soon-grid span{font-size:12px;color:#8A93A0}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="card" id="appCard">
+    <div class="card-head">
+      <div class="brand">
+        <div class="logo">HS</div>
+        <div>
+          <h1>汉塑票据台</h1>
+          <p>v<span id="verText">0.1.0</span> · 本地版 · 断网可用</p>
+        </div>
+      </div>
+      <button type="button" class="head-link" data-act="recheck">刷新公告</button>
+    </div>
+
+    <div id="updateSlot"></div>
+    <div id="adSlot"></div>
+    <div class="acct" id="acctRow"></div>
+
+    <div class="apply" id="applyPanel" hidden>
+      <h3>申请注册</h3>
+      <p class="sub">提交后人工审核，通过后 6 位验证码发到你填的邮箱。只收邮箱和姓名，不收手机号与身份证。</p>
+      <div class="field">
+        <label for="apEmail">邮箱</label>
+        <input type="email" id="apEmail" placeholder="name@example.com" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="apNick">姓名</label>
+        <input type="text" id="apNick" placeholder="填你的姓名，2–20 个字" maxlength="20" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="apWhy">用途（选填）</label>
+        <input type="text" id="apWhy" placeholder="一句话，比如：一家三口的小店记账" maxlength="50" autocomplete="off">
+      </div>
+      <label class="chk"><input type="checkbox" id="apAgree"><span>我已阅读并同意《用户协议》与《隐私政策》</span></label>
+      <div class="apply-actions">
+        <button type="button" class="btn-ok" id="apSubmit">提交申请</button>
+        <button type="button" class="btn-ghost" data-act="close-apply">取消</button>
+      </div>
+      <p class="apply-msg" id="applyMsg"></p>
+    </div>
+
+    <div class="foot">
+      <button type="button" class="btn-primary" data-act="enter">进入总登录</button>
+      <p class="foot-note">激活一次，长期有效；日常使用不联网。</p>
+    </div>
+  </div>
+
+  <div class="card" id="soonPanel" hidden>
+    <div class="soon">
+      <div class="soon-k">v0.1 预览构建 · 主界面在 v0.2 接入</div>
+      <h2>总登录与主界面</h2>
+      <p id="soonDesc">这一版先把启动卡、更新提示、广告位和注册申请通道搭好。邮箱 + 密码登录、票据台、对账、报表与打印管家按路线图依次接入。</p>
+      <div class="soon-grid">
+        <div><b>票据台</b><span>投递、四道关、三色出口</span></div>
+        <div><b>对账</b><span>未收、待付、待补票</span></div>
+        <div><b>报表</b><span>月度汇总与明细导出</span></div>
+        <div><b>打印管家</b><span>A4 横向四等分拼版</span></div>
+      </div>
+      <button type="button" class="btn-ghost" data-act="back">返回启动卡</button>
+    </div>
+  </div>
+
+  <p class="bottom">汉塑票据台 · 本地版 · 票据只留在你的电脑上</p>
+</div>
+
+<script>
+(function(){
+  var H = window.hansu || null;
+  var APP_VERSION = (H && H.version) ? H.version : "0.1.0";
+  var LS = {
+    feed: "hansu_v1_feed",
+    adclose: "hansu_v1_adclose",
+    acct: "hansu_v1_acct"
+  };
+
+  var state = { feed: null, source: "none", savedAt: 0 };
+
+  function store(k, v){
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){}
+  }
+  function load(k){
+    try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : null; }
+    catch(e){ return null; }
+  }
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+  function today(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function cmpVer(a, b){
+    var A = String(a || "0").split("."), B = String(b || "0").split(".");
+    var n = Math.max(A.length, B.length);
+    for(var i = 0; i < n; i++){
+      var x = parseInt(A[i] || "0", 10) || 0;
+      var y = parseInt(B[i] || "0", 10) || 0;
+      if(x !== y) return x > y ? 1 : -1;
+    }
+    return 0;
+  }
+  function openLink(url){
+    if(!url) return;
+    if(H && H.openExternal) { H.openExternal(url); return; }
+    window.open(url, "_blank", "noopener");
+  }
+  function fitWindow(){
+    if(!H || !H.fit) return;
+    var el = document.querySelector(".shell");
+    if(!el) return;
+    H.fit(Math.ceil(el.getBoundingClientRect().height + 70));
+  }
+
+  function renderUpdate(){
+    var slot = document.getElementById("updateSlot");
+    var f = state.feed;
+    if(!f){ slot.innerHTML = '<div class="upd"><div class="upd-none">正在检查更新…</div></div>'; return; }
+    var up = f.update || {};
+    if(up.version && cmpVer(up.version, APP_VERSION) > 0){
+      var note = [up.title, up.published].filter(Boolean).join(" · ");
+      slot.innerHTML =
+        '<div class="upd"><div class="upd-bar">' +
+          '<span class="upd-dot"></span>' +
+          '<div class="upd-txt">' +
+            '<div class="upd-t1">发现新版本 v' + esc(up.version) + '</div>' +
+            '<div class="upd-t2">' + esc(note) + '</div>' +
+          '</div>' +
+          '<button type="button" class="upd-btn" data-act="open-update" data-url="' + esc(up.url || "") + '">查看更新</button>' +
+        '</div></div>';
+    } else {
+      slot.innerHTML = '<div class="upd"><div class="upd-none">已是最新版本 v' + esc(APP_VERSION) + '</div></div>';
+    }
+  }
+
+  function renderAd(){
+    var slot = document.getElementById("adSlot");
+    var f = state.feed;
+    if(!f){
+      slot.innerHTML = '<div class="ad-wait">正在读取公告…</div>';
+      return;
+    }
+    var t = today();
+    var all = (f.ads || []).filter(function(a){
+      if(!a || !a.id) return false;
+      if(a.start && t < a.start) return false;
+      if(a.end && t > a.end) return false;
+      return true;
+    });
+    if(!all.length){ slot.innerHTML = ""; return; }
+
+    var cl = load(LS.adclose);
+    if(cl && cl.date === t && cl.done){
+      slot.innerHTML = '<div class="ad-off">今日广告已关闭，明天恢复</div>';
+      return;
+    }
+
+    var a = all[0];
+    var bg = a.bg || "#F3EEE2";
+    slot.innerHTML =
+      '<div class="ad">' +
+        '<button type="button" class="ad-media" data-act="open-link" data-url="' + esc(a.url || "") + '" style="background:' + esc(bg) + '">' +
+          '<span class="ad-tag">广告</span>' +
+          '<span class="ad-title">' + esc(a.title) + '</span>' +
+        '</button>' +
+        '<button type="button" class="ad-close" data-act="close-ad" aria-label="关闭广告">×</button>' +
+        '<div class="ad-body">' +
+          (a.desc ? '<p class="ad-desc">' + esc(a.desc) + '</p>' : '') +
+          '<button type="button" class="ad-cta" data-act="open-link" data-url="' + esc(a.url || "") + '">查看详情 →</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderAcct(){
+    var el = document.getElementById("acctRow");
+    var a = load(LS.acct);
+    var html;
+    if(a && a.activated){
+      el.className = "acct on";
+      html = '<span class="st"></span><span class="who">已激活 · ' + esc(a.email) + '</span><a data-act="switch-acct">切换账号</a>';
+    } else if(a && a.pending){
+      el.className = "acct";
+      html = '<span class="st"></span><span class="who">申请已提交，等待审核 · ' + esc(a.email) + '</span><a data-act="apply">重新填写</a>';
+    } else {
+      el.className = "acct";
+      html = '<span class="st"></span><span class="who">账号：未激活</span><a data-act="apply">申请注册 →</a>';
+    }
+    el.innerHTML = html;
+  }
+
+  function render(){
+    renderUpdate();
+    renderAd();
+    renderAcct();
+    fitWindow();
+  }
+
+  async function pullRemote(){
+    if(!H) return;
+    var r = null;
+    try { r = await H.fetchFeed(); } catch(e){ r = null; }
+    if(!r || !r.ok) return;
+    state.feed = r.data;
+    state.source = "remote";
+    state.savedAt = Date.now();
+    store(LS.feed, { savedAt: state.savedAt, feed: r.data });
+    render();
+  }
+
+  async function boot(){
+    document.getElementById("verText").textContent = APP_VERSION;
+    var c = load(LS.feed);
+    if(c && c.feed){
+      state.feed = c.feed;
+      state.source = "cache";
+      state.savedAt = c.savedAt || 0;
+    } else if(H){
+      try {
+        var b = await H.builtinFeed();
+        if(b && b.ok){ state.feed = b.data; state.source = "builtin"; }
+      } catch(e){}
+    }
+    render();
+    if(H) setTimeout(pullRemote, 600);
+  }
+
+  async function submitApply(){
+    var email = (document.getElementById("apEmail").value || "").replace(/^\s+|\s+$/g, "");
+    var name = (document.getElementById("apNick").value || "").replace(/^\s+|\s+$/g, "");
+    var purpose = (document.getElementById("apWhy").value || "").replace(/^\s+|\s+$/g, "");
+    var agree = document.getElementById("apAgree").checked;
+    var msg = document.getElementById("applyMsg");
+    var btn = document.getElementById("apSubmit");
+    var re = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+    if(!re.test(email)){ msg.className = "apply-msg err"; msg.textContent = "邮箱格式不对，检查一下。"; return; }
+    if(name.length < 2){ msg.className = "apply-msg err"; msg.textContent = "姓名填 2–20 个字。"; return; }
+    if(!agree){ msg.className = "apply-msg err"; msg.textContent = "需勾选同意《用户协议》与《隐私政策》才能提交。"; return; }
+
+    var payload = { email: email, name: name, purpose: purpose, agree: true };
+    var r = { ok: false, error: "net" };
+    if(H){
+      btn.disabled = true;
+      msg.className = "apply-msg";
+      msg.textContent = "正在提交…";
+      try { r = await H.apply(payload); } catch(e){ r = { ok: false, error: "net" }; }
+      btn.disabled = false;
+    }
+
+    if(r && r.ok){
+      store(LS.acct, { email: email, name: name, pending: true, submitted: true, at: Date.now() });
+      msg.className = "apply-msg ok";
+      msg.textContent = "已提交。审核通过后，6 位验证码会发到这个邮箱。";
+    } else if(r && r.error === "not-open"){
+      store(LS.acct, { email: email, name: name, pending: true, local: true, at: Date.now() });
+      msg.className = "apply-msg err";
+      msg.textContent = "注册服务尚未开通（内测构建）。申请已暂存在本机，服务开通后请重新提交一次。";
+    } else if(r && r.error === "http-429"){
+      msg.className = "apply-msg err";
+      msg.textContent = "提交太频繁了，过一会儿再试。";
+    } else {
+      msg.className = "apply-msg err";
+      msg.textContent = "提交失败，检查网络后再试一次。";
+    }
+    renderAcct();
+    fitWindow();
+  }
+
+  document.addEventListener("click", function(e){
+    var el = e.target.closest ? e.target.closest("[data-act]") : null;
+    if(!el) return;
+    var act = el.getAttribute("data-act");
+
+    if(act === "open-update" || act === "open-link"){
+      e.preventDefault();
+      openLink(el.getAttribute("data-url") || "");
+      return;
+    }
+    if(act === "close-ad"){
+      e.preventDefault();
+      store(LS.adclose, { date: today(), done: true });
+      render();
+      return;
+    }
+    if(act === "apply"){
+      e.preventDefault();
+      document.getElementById("applyPanel").hidden = false;
+      document.getElementById("applyMsg").textContent = "";
+      document.getElementById("apEmail").focus();
+      fitWindow();
+      return;
+    }
+    if(act === "close-apply"){
+      e.preventDefault();
+      document.getElementById("applyPanel").hidden = true;
+      fitWindow();
+      return;
+    }
+    if(act === "switch-acct"){
+      e.preventDefault();
+      store(LS.acct, null);
+      renderAcct();
+      return;
+    }
+    if(act === "enter"){
+      e.preventDefault();
+      var a = load(LS.acct);
+      document.getElementById("appCard").hidden = true;
+      document.getElementById("soonPanel").hidden = false;
+      document.getElementById("soonDesc").textContent = (a && a.activated)
+        ? "已激活。邮箱 + 密码登录、票据台、对账、报表与打印管家按路线图依次接入。"
+        : "你还未完成注册激活（先申请，审核通过后收验证码）。这一版先把启动卡、更新提示、广告位与申请通道搭好，登录与主界面在 v0.2 接入。";
+      fitWindow();
+      return;
+    }
+    if(act === "back"){
+      e.preventDefault();
+      document.getElementById("soonPanel").hidden = true;
+      document.getElementById("appCard").hidden = false;
+      fitWindow();
+      return;
+    }
+    if(act === "recheck"){
+      e.preventDefault();
+      pullRemote();
+      return;
+    }
+  });
+
+  document.getElementById("apSubmit").addEventListener("click", submitApply);
+
+  boot();
+})();
+</script>
+</body>
+</html>

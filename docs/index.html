@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汉塑票据台 · 发票、流水、报销，一个人也能管明白</title>
+<meta name="description" content="汉塑票据台：本地 Windows 软件。票据丢进一个文件夹，自动识别、去重、归类、对账，A4 一页打四张发票。数据只留在你的电脑里。">
+<link rel="icon" type="image/png" href="assets/icon-256.png">
+<style>
+  :root{
+    --ink:#171B21; --muted:#5D6673; --line:#E3E6EA; --paper:#F6F4EF; --card:#FFFFFF;
+    --navy:#24425F; --navy-deep:#1B334A; --amber:#A8761F; --ok:#2F6F5E; --bad:#B42318;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* nav */
+  nav{border-bottom:1px solid var(--line);background:rgba(246,244,239,.92);position:sticky;top:0;z-index:10;backdrop-filter:blur(6px)}
+  .nav-in{display:flex;align-items:center;gap:20px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:15px}
+  .brand img{width:28px;height:28px;border-radius:7px}
+  .nav-links{display:flex;gap:22px;margin-left:auto;font-size:13.5px;color:var(--muted)}
+  .nav-links a{text-decoration:none}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-cta{text-decoration:none;background:var(--navy);color:#fff;font-size:13px;font-weight:500;padding:8px 14px;border-radius:8px}
+  .nav-cta:hover{background:var(--navy-deep)}
+
+  /* hero */
+  header{padding:64px 0 56px}
+  .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--navy);background:#EAF0F6;border:1px solid #D8E3EE;padding:4px 10px;border-radius:999px;margin-bottom:18px}
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--navy);display:inline-block}
+  h1{margin:0 0 16px;font-size:44px;line-height:1.22;letter-spacing:-.01em;font-weight:600}
+  .lead{margin:0 0 26px;font-size:16px;color:var(--muted);max-width:32em}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+  .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:14px;font-weight:500;padding:12px 20px;border-radius:10px;border:1px solid transparent}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-primary:hover{background:var(--navy-deep)}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--navy)}
+  .small{font-size:12.5px;color:var(--muted);margin:0}
+  .mock{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 14px 36px rgba(16,24,40,.07)}
+  .mock svg{display:block;width:100%;height:auto}
+  .mock-cap{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);padding:8px 4px 2px}
+
+  /* metrics */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0 0}
+  .metric{background:#fff;padding:22px 20px}
+  .metric b{display:block;font-size:26px;font-weight:600;line-height:1.2;margin-bottom:4px;color:var(--navy)}
+  .metric span{font-size:12.5px;color:var(--muted);line-height:1.55;display:block}
+
+  section{padding:64px 0}
+  .sec-head{margin:0 0 30px}
+  .sec-k{font-size:12px;letter-spacing:.12em;color:var(--amber);font-weight:600;margin:0 0 8px}
+  h2{margin:0 0 10px;font-size:28px;font-weight:600;letter-spacing:-.005em}
+  .sec-p{margin:0;color:var(--muted);max-width:42em;font-size:14.5px}
+
+  /* features */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .feat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+  .feat .n{font-size:12px;color:var(--amber);font-weight:600;letter-spacing:.06em;margin-bottom:10px}
+  .feat h3{margin:0 0 6px;font-size:15.5px;font-weight:600}
+  .feat p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s}
+  .step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 18px;position:relative}
+  .step:before{counter-increment:s;content:counter(s);display:inline-flex;width:24px;height:24px;border-radius:50%;background:#EAF0F6;color:var(--navy);font-size:12px;font-weight:600;align-items:center;justify-content:center;margin-bottom:10px}
+  .step h3{margin:0 0 5px;font-size:14.5px;font-weight:600}
+  .step p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+
+  /* download */
+  .dl{background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px 28px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px}
+  .dl h3{margin:0 0 6px;font-size:20px;font-weight:600}
+  .dl .sub{margin:0 0 20px;font-size:13.5px;color:var(--muted)}
+  .dl-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .dl-list{list-style:none;margin:0;padding:0;font-size:13px;color:var(--muted);line-height:1.9}
+  .dl-list b{color:var(--ink);font-weight:500}
+  .sha{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-size:12px;word-break:break-all;background:#F5F6F8;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);display:block;margin-top:6px}
+  .note{background:#FBF7EC;border:1px solid #EEE3CB;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#6B5A2E;line-height:1.7}
+  .note b{font-weight:600;color:#4F4117}
+
+  /* changelog */
+  .log{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .log-row{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .log-row:last-child{border-bottom:0}
+  .log-v{font-weight:600;font-size:14px;color:var(--navy)}
+  .log-v small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+  .log-row ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted);line-height:1.85}
+
+  /* faq */
+  details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 18px;margin-bottom:10px}
+  summary{cursor:pointer;list-style:none;font-size:14px;font-weight:500;padding:15px 0;display:flex;justify-content:space-between;gap:12px}
+  summary::-webkit-details-marker{display:none}
+  summary:after{content:"＋";color:var(--muted);font-weight:400}
+  details[open] summary:after{content:"－"}
+  details p{margin:0 0 15px;font-size:13.5px;color:var(--muted);line-height:1.75}
+
+  /* apply */
+  .apply-box{background:var(--navy);color:#fff;border-radius:16px;padding:34px 30px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .apply-box h2{margin:0 0 6px;font-size:22px;color:#fff}
+  .apply-box p{margin:0;font-size:13.5px;color:#C8D5E2;max-width:38em}
+  .apply-box .btn{background:#fff;color:var(--navy);font-weight:600}
+  .apply-box .btn:hover{background:#E8EEF4}
+
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:12.5px;color:var(--muted)}
+  .foot-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+  .foot-links{display:flex;gap:18px;flex-wrap:wrap}
+  .foot-links a{text-decoration:none}
+  .foot-links a:hover{color:var(--ink)}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:30px}
+    h1{font-size:34px}
+    .grid3{grid-template-columns:1fr 1fr}
+    .steps{grid-template-columns:1fr 1fr}
+    .metrics{grid-template-columns:1fr 1fr}
+    .dl{grid-template-columns:1fr;padding:24px 20px}
+  }
+  @media (max-width:600px){
+    .nav-links{display:none}
+    h1{font-size:29px}
+    .grid3,.steps{grid-template-columns:1fr}
+    .log-row{grid-template-columns:1fr;gap:6px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><img src="assets/icon-256.png" alt="">汉塑票据台</a>
+    <div class="nav-links">
+      <a href="#how">它怎么工作</a>
+      <a href="#features">功能</a>
+      <a href="#download">下载</a>
+      <a href="#changelog">更新</a>
+      <a href="#faq">常见问题</a>
+    </div>
+    <a class="nav-cta" href="#apply">申请内测</a>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <span class="eyebrow"><i></i>本地 Windows 软件 · 免费 · 数据只存本机</span>
+        <h1>发票、流水、报销，<br>一个人也能管明白</h1>
+        <p class="lead">把所有票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.1.0</a>
+          <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
+        </div>
+        <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
+      </div>
+
+      <div class="mock" aria-label="A4 横向四等分发票拼版示意">
+        <svg viewBox="0 0 440 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A4 横向四等分发票拼版示意">
+          <rect x="20" y="16" width="400" height="283" rx="4" fill="#FFFFFF" stroke="#D5DBE2"/>
+          <line x1="220" y1="16" x2="220" y2="299" stroke="#C9D1DA" stroke-dasharray="4 4"/>
+          <line x1="20" y1="157.5" x2="420" y2="157.5" stroke="#C9D1DA" stroke-dasharray="4 4"/>
+
+          <g>
+            <circle cx="40" cy="36" r="8" fill="#24425F"/><text x="40" y="39.5" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">1</text>
+            <rect x="168" y="24" width="44" height="26" rx="2" fill="none" stroke="#C9A25A" stroke-dasharray="3 3"/>
+            <text x="190" y="40" text-anchor="middle" font-size="7" fill="#B08A45">粘贴位</text>
+            <rect x="112" y="78" width="96" height="44" rx="2" fill="#FBFCFD" stroke="#8FA1B3"/>
+            <rect x="120" y="86" width="42" height="4" rx="1" fill="#C3CEDA"/>
+            <rect x="120" y="95" width="30" height="3" rx="1.5" fill="#D8E0E8"/>
+            <rect x="120" y="102" width="52" height="3" rx="1.5" fill="#D8E0E8"/>
+            <rect x="184" y="92" width="16" height="16" fill="#E4EAF0"/>
+            <rect x="120" y="111" width="24" height="5" rx="1" fill="#24425F" opacity=".65"/>
+          </g>
+          <g>
+            <circle cx="240" cy="36" r="8" fill="#24425F"/><text x="240" y="39.5" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">2</text>
+            <rect x="368" y="24" width="44" height="26" rx="2" fill="none" stroke="#C9A25A" stroke-dasharray="3 3"/>
+            <text x="390" y="40" text-anchor="middle" font-size="7" fill="#B08A45">粘贴位</text>
+            <rect x="312" y="78" width="96" height="44" rx="2" fill="#FBFCFD" stroke="#8FA1B3"/>
+            <rect x="320" y="86" width="42" height="4" rx="1" fill="#C3CEDA"/>
+            <rect x="320" y="95" width="30" height="3" rx="1.5" fill="#D8E0E8"/>
+            <rect x="320" y="102" width="52" height="3" rx="1.5" fill="#D8E0E8"/>
+            <rect x="384" y="92" width="16" height="16" fill="#E4EAF0"/>
+            <rect x="320" y="111" width="24" height="5" rx="1" fill="#24425F" opacity=".65"/>
+          </g>
+          <g>
+            <circle cx="40" cy="177" r="8" fill="#24425F"/><text x="40" y="180.5" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">3</text>
+            <rect x="168" y="165" width="44" height="26" rx="2" fill="none" stroke="#C9A25A" stroke-dasharray="3 3"/>
+            <text x="190" y="181" text-anchor="middle" font-size="7" fill="#B08A45">粘贴位</text>
+            <rect x="112" y="219" width="96" height="44" rx="2" fill="#FBFCFD" stroke="#8FA1B3"/>
+            <rect x="120" y="227" width="42" height="4" rx="1" fill="#C3CEDA"/>
+            <rect x="120" y="236" width="30" height="3" rx="1.5" fill="#D8E0E8"/>
+            <rect x="120" y="243" width="52" height="3" rx="1.5" fill="#D8E0E8"/>
+            <rect x="184" y="233" width="16" height="16" fill="#E4EAF0"/>
+            <rect x="120" y="252" width="24" height="5" rx="1" fill="#24425F" opacity=".65"/>
+          </g>
+          <g>
+            <circle cx="240" cy="177" r="8" fill="#A8761F"/><text x="240" y="180.5" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">4</text>
+            <rect x="368" y="165" width="44" height="26" rx="2" fill="none" stroke="#C9A25A" stroke-dasharray="3 3"/>
+            <text x="390" y="181" text-anchor="middle" font-size="7" fill="#B08A45">粘贴位</text>
+            <rect x="312" y="219" width="96" height="44" rx="2" fill="#FFFBF3" stroke="#C9A25A"/>
+            <rect x="320" y="227" width="42" height="4" rx="1" fill="#D8C08E"/>
+            <rect x="320" y="236" width="30" height="3" rx="1.5" fill="#E4D5B4"/>
+            <rect x="320" y="243" width="52" height="3" rx="1.5" fill="#E4D5B4"/>
+            <rect x="384" y="233" width="16" height="16" fill="#F0E3C6"/>
+            <rect x="320" y="252" width="24" height="5" rx="1" fill="#A8761F" opacity=".8"/>
+          </g>
+        </svg>
+        <div class="mock-cap"><span>A4 横向 · 一页四张 · 发票右下对齐</span><span>沿虚线裁开</span></div>
+      </div>
+    </div>
+
+    <div class="metrics" style="margin-top:44px">
+      <div class="metric"><b class="num">10 秒</b><span>每张票进箱，不分类、不命名、不判断</span></div>
+      <div class="metric"><b class="num">3 分钟</b><span>月末出一份报销单，不是三小时</span></div>
+      <div class="metric"><b class="num">0 张漏票</b><span>税务端清单双向对账，差集就是漏的</span></div>
+      <div class="metric"><b class="num">4 合 1</b><span>一页 A4 排四张发票，裁开就能贴</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-k">它怎么工作</p>
+      <h2>一个投递口，四道关，三色出口</h2>
+      <p class="sec-p">你不做判断，规则做判断。每张票过四道关：对主体、查重、归类、闭环核验；过不了的才来找你。</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>投递</h3><p>发票、收据、合同、流水全部丢进同一个文件夹。不分类，不重命名。</p></div>
+      <div class="step"><h3>过四道关</h3><p>主体税号对不对、是不是重复票、归到哪一类、行程和事由是否闭环。</p></div>
+      <div class="step"><h3>三色出口</h3><p>绿：自动入账；黄：待认领，一句话说清；红：处理清单，退回或剔除。</p></div>
+      <div class="step"><h3>出单与对账</h3><p>报销单、明细表、附件册一次出齐；未收、待付、待补票一张表看清。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-k">功能</p>
+      <h2>为一个人干活的公司做的</h2>
+      <p class="sec-p">没人为你配财务，所以流程里每一步都替你省掉判断。</p>
+    </div>
+    <div class="grid3">
+      <div class="feat"><div class="n">01</div><h3>票据投递口</h3><p>绑定一个本地文件夹即可。手写收据也不剥离，照走同一条流水线，只是换个票种标记。</p></div>
+      <div class="feat"><div class="n">02</div><h3>去重靠指纹</h3><p>发票号码是天然主键。重复票进不来，不靠你细心。</p></div>
+      <div class="feat"><div class="n">03</div><h3>双向对账</h3><p>与税务端取得的发票清单做差集：税务有账上没有是漏了，账上有税务没有是没开票或错票。</p></div>
+      <div class="feat"><div class="n">04</div><h3>未收 / 待付 / 待补票</h3><p>配上银行流水，钱有没有到、该付的有没有付、缺哪张票，一张表说清楚。</p></div>
+      <div class="feat"><div class="n">05</div><h3>打印管家</h3><p>A4 横向四等分，发票右下对齐，右上留粘贴位；驱动只做检测，就绪了不再打扰。</p></div>
+      <div class="feat"><div class="n">06</div><h3>两个空间</h3><p>差旅报销（个人）与一人公司（公账）各记各账，切换要重新确认绑定，绝不串账。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-k">下载</p>
+      <h2>安装即用，数据只留在你电脑上</h2>
+    </div>
+    <div class="dl">
+      <div>
+        <h3>汉塑票据台 v0.1.0</h3>
+        <p class="sub">Windows 10 / 11（64 位）· 安装版</p>
+        <div class="dl-actions">
+          <a class="btn btn-primary" href="https://github.com/dayuxueai/hansu-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
+          <a class="btn btn-ghost" href="https://github.com/dayuxueai/hansu-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
+        </div>
+        <ul class="dl-list">
+          <li><b>文件名</b>　HansuPiaojutai-Setup-0.1.0.exe</li>
+          <li><b>大小</b>　约 116 MB</li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">abfe6a0a79158149d3ae677128347bd5124f9aef5287dfdf8e2ecd32bf6232ff</span></li>
+        </ul>
+      </div>
+      <div>
+        <div class="note">
+          <b>首次打开可能提示「Windows 已保护你的电脑」</b><br>
+          这是未购买代码签名证书的正常提示：点「更多信息」→「仍要运行」。如果介意，先用上面的校验值核对文件是否完整。
+        </div>
+        <p class="small" style="margin-top:14px">安装后可随时在「设置 › 应用」卸载，不残留数据；账本与附件都在你的文档目录里，卸载不会删除。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="changelog" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-k">更新日志</p>
+      <h2>每次更新都会在软件里提示</h2>
+      <p class="sec-p">打开软件时，它会读一次公告文件：有新版就有更新条，没有就显示「已是最新版本」。不用重新下载整个软件。</p>
+    </div>
+    <div class="log">
+      <div class="log-row">
+        <div class="log-v">v0.1.0<small>2026-12-31</small></div>
+        <ul>
+          <li>首个 Windows 安装版：启动卡、更新提示、广告位、注册申请通道</li>
+          <li>支持离线打开：断网时用本机缓存显示上次内容</li>
+          <li>启动卡与主界面双视图，邮箱 + 密码登录与票据台在 v0.2 接入</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-k">常见问题</p>
+      <h2>你可能想问的</h2>
+    </div>
+    <details><summary>为什么要申请注册？</summary><p>软件免费发布，为防刷号和滥用，注册采用人工审核：填邮箱和姓名，审核通过后发 6 位验证码。只收邮箱与姓名，不收手机号、身份证。</p></details>
+    <details><summary>我的发票会被上传吗？</summary><p>不会。票据识别、账本、报表、打印都在你的电脑上完成，离线可用。打开软件时只联网拉一次公告（更新与广告），不传任何票据内容。</p></details>
+    <details><summary>为什么下载时会被 Windows 拦截？</summary><p>安装包未购买代码签名证书，SmartScreen 会提示「未知发布者」。点「更多信息 → 仍要运行」即可，并用页面上的 SHA-256 核对文件。</p></details>
+    <details><summary>它能替代会计做账报税吗？</summary><p>不替代。它把票据整理、归类、对账和排版做到位，导出给会计；涉及代垫运费、税目归类等需要专业判断的，它会标黄交给你和会计确认。</p></details>
+    <details><summary>断网能用吗？</summary><p>能。激活一次后长期有效，日常登录与使用都在本机完成。</p></details>
+  </div>
+</section>
+
+<section id="apply" style="padding-top:8px;padding-bottom:80px">
+  <div class="wrap">
+    <div class="apply-box">
+      <div>
+        <h2>申请内测</h2>
+        <p>下载安装后，在软件里点「申请注册」提交即可；也可以直接发邮件到下面地址，写明称呼与用途。</p>
+      </div>
+      <a class="btn" href="mailto:690772031@qq.com?subject=%E7%94%B3%E8%AF%B7%20%E6%B1%89%E5%A1%91%E7%A5%A8%E6%8D%AE%E5%8F%B0%20%E5%86%85%E6%B5%8B&body=%E5%A7%93%E5%90%8D%EF%BC%9A%0A%E7%94%A8%E9%80%94%EF%BC%9A%0A">发邮件申请</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>© 2026 汉塑票据台 · 本地版 · 联系 690772031@qq.com</div>
+    <div class="foot-links">
+      <a href="privacy.html">隐私政策</a>
+      <a href="terms.html">用户协议</a>
+      <a href="feed.json">公告 feed</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

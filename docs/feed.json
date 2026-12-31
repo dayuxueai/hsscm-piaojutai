@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "update": {
+    "version": "0.1.0",
+    "title": "首个安装版：启动卡、更新提示、广告位与申请通道",
+    "published": "2026-12-31",
+    "url": "https://github.com/dayuxueai/hansu-piaojutai/releases/latest"
+  },
+  "ads": [
+    {
+      "id": "house-dayuai-01",
+      "title": "大鱼学AI · 公众号",
+      "desc": "只讲当天能用上的 AI 工具与流程，每天一个能上手的用法。",
+      "url": "https://mp.weixin.qq.com/",
+      "bg": "#F3EEE2",
+      "start": "2026-12-01",
+      "end": "2027-12-31"
+    }
+  ]
+}
