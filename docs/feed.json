@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.1.0",
-    "title": "首个安装版：启动卡、更新提示、广告位与申请通道",
+    "version": "0.1.1",
+    "title": "正式定名「票搭子」：有搭子，不费事。",
     "published": "2026-12-31",
     "url": "https://github.com/dayuxueai/hansu-piaojutai/releases/latest"
   },

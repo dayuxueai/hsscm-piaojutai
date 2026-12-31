@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("hansu", {
+contextBridge.exposeInMainWorld("piaodazi", {
   version: ipcRenderer.sendSync("app:version"),
   builtinFeed: () => ipcRenderer.invoke("feed:builtin"),
   fetchFeed: () => ipcRenderer.invoke("feed:fetch"),

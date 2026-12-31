@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'">
-<title>汉塑票据台</title>
+<title>票搭子 · 有搭子，不费事。</title>
 <style>
   *,*::before,*::after{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -17,7 +17,7 @@
   .card{background:#fff;border:1px solid #E3E7EB;border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px rgba(16,24,40,.06);overflow:hidden}
   .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 12px}
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
-  .logo{width:38px;height:38px;border-radius:11px;background:#24425F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;letter-spacing:.5px;flex:none}
+  .logo{width:38px;height:38px;border-radius:11px;background:#24425F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;letter-spacing:0;flex:none}
   .brand h1{margin:0;font-size:15px;font-weight:600;line-height:1.35}
   .brand p{margin:2px 0 0;font-size:12px;color:#8A93A0}
   .head-link{border:0;background:transparent;color:#24425F;font-family:inherit;font-size:12px;cursor:pointer;padding:4px 2px;flex:none}
@@ -94,10 +94,10 @@
   <div class="card" id="appCard">
     <div class="card-head">
       <div class="brand">
-        <div class="logo">HS</div>
+        <div class="logo">搭</div>
         <div>
-          <h1>汉塑票据台</h1>
-          <p>v<span id="verText">0.1.0</span> · 本地版 · 断网可用</p>
+          <h1>票搭子</h1>
+          <p>有搭子，不费事。 · v<span id="verText">0.1.1</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -140,9 +140,9 @@
     <div class="soon">
       <div class="soon-k">v0.1 预览构建 · 主界面在 v0.2 接入</div>
       <h2>总登录与主界面</h2>
-      <p id="soonDesc">这一版先把启动卡、更新提示、广告位和注册申请通道搭好。邮箱 + 密码登录、票据台、对账、报表与打印管家按路线图依次接入。</p>
+      <p id="soonDesc">这一版先把启动卡、更新提示、广告位和注册申请通道搭好。邮箱 + 密码登录、票据箱、对账、报表与打印管家按路线图依次接入。</p>
       <div class="soon-grid">
-        <div><b>票据台</b><span>投递、四道关、三色出口</span></div>
+        <div><b>票据箱</b><span>投递、四道关、三色出口</span></div>
         <div><b>对账</b><span>未收、待付、待补票</span></div>
         <div><b>报表</b><span>月度汇总与明细导出</span></div>
         <div><b>打印管家</b><span>A4 横向四等分拼版</span></div>
@@ -151,17 +151,17 @@
     </div>
   </div>
 
-  <p class="bottom">汉塑票据台 · 本地版 · 票据只留在你的电脑上</p>
+  <p class="bottom">票搭子 · 本地版 · 票据只留在你的电脑上</p>
 </div>
 
 <script>
 (function(){
-  var H = window.hansu || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.1.0";
+  var H = window.piaodazi || null;
+  var APP_VERSION = (H && H.version) ? H.version : "0.1.1";
   var LS = {
-    feed: "hansu_v1_feed",
-    adclose: "hansu_v1_adclose",
-    acct: "hansu_v1_acct"
+    feed: "piaodazi_v1_feed",
+    adclose: "piaodazi_v1_adclose",
+    acct: "piaodazi_v1_acct"
   };
 
   var state = { feed: null, source: "none", savedAt: 0 };
@@ -401,7 +401,7 @@
       document.getElementById("appCard").hidden = true;
       document.getElementById("soonPanel").hidden = false;
       document.getElementById("soonDesc").textContent = (a && a.activated)
-        ? "已激活。邮箱 + 密码登录、票据台、对账、报表与打印管家按路线图依次接入。"
+        ? "已激活。邮箱 + 密码登录、票据箱、对账、报表与打印管家按路线图依次接入。"
         : "你还未完成注册激活（先申请，审核通过后收验证码）。这一版先把启动卡、更新提示、广告位与申请通道搭好，登录与主界面在 v0.2 接入。";
       fitWindow();
       return;

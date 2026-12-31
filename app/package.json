@@ -1,9 +1,9 @@
 {
-  "name": "hansu-piaojutai",
-  "productName": "汉塑票据台",
-  "version": "0.1.0",
-  "description": "本地票据、流水与报销工作台（Windows 桌面版）",
-  "author": "汉塑票据台",
+  "name": "piaodazi",
+  "productName": "票搭子",
+  "version": "0.1.1",
+  "description": "票搭子：本地票据、流水与报销工作台（Windows 桌面版）——有搭子，不费事。",
+  "author": "票搭子",
   "license": "UNLICENSED",
   "private": true,
   "main": "main.js",
@@ -16,8 +16,8 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "cn.dayuai.hansu.piaojutai",
-    "productName": "汉塑票据台",
+    "appId": "cn.dayuai.piaodazi",
+    "productName": "票搭子",
     "electronDist": "../.build/electron-slim",
     "compression": "maximum",
     "directories": {
@@ -40,7 +40,7 @@
         }
       ],
       "icon": "assets/icon.ico",
-      "artifactName": "HansuPiaojutai-Setup-${version}.${ext}"
+      "artifactName": "PiaoDaZi-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -49,8 +49,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "汉塑票据台",
-      "uninstallDisplayName": "汉塑票据台",
+      "shortcutName": "票搭子",
+      "uninstallDisplayName": "票搭子",
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico"
     }

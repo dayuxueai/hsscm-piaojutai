@@ -32,7 +32,7 @@ function cfg(key) {
 }
 
 function agent() {
-  return "HansuPiaojutai/" + app.getVersion();
+  return "PiaoDaZi/" + app.getVersion();
 }
 
 function getJson(url, timeoutMs) {
@@ -117,7 +117,7 @@ function createWindow() {
     minHeight: 560,
     show: false,
     backgroundColor: "#F2F4F2",
-    title: "汉塑票据台",
+    title: "票搭子",
     icon: path.join(__dirname, "assets", "icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -216,7 +216,7 @@ if (gotLock) {
   });
 
   app.whenReady().then(() => {
-    app.setAppUserModelId("cn.dayuai.hansu.piaojutai");
+    app.setAppUserModelId("cn.dayuai.piaodazi");
     Menu.setApplicationMenu(null);
     registerIpc();
     createWindow();
