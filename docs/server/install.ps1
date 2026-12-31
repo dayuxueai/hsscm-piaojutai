@@ -105,14 +105,20 @@ if ($NoTask) {
   Write-Host '-> HS_NOTASK=1 : skip scheduled task and firewall'
 } else {
   $serverJs = Join-Path $Root 'app\server.js'
-  $tr = '"' + $nodeExe + '" "' + $serverJs + '"'
   Write-Host '-> registering scheduled task PiaoDaZiAuth (ONSTART, SYSTEM) ...'
-  & schtasks.exe /Create /TN 'PiaoDaZiAuth' /TR $tr /SC ONSTART /RU SYSTEM /RL HIGHEST /F | Out-Null
-  if ($LASTEXITCODE -ne 0) {
-    Write-Host '  WARNING: schtasks failed. Run PowerShell as Administrator and run this installer again.'
-  } else {
-    & schtasks.exe /Run /TN 'PiaoDaZiAuth' | Out-Null
+  $taskOk = $false
+  try {
+    $action = New-ScheduledTaskAction -Execute $nodeExe -Argument ('"' + $serverJs + '"') -WorkingDirectory (Split-Path $serverJs -Parent)
+    $trigger = New-ScheduledTaskTrigger -AtStartup
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+    Register-ScheduledTask -TaskName 'PiaoDaZiAuth' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    Start-ScheduledTask -TaskName 'PiaoDaZiAuth'
+    $taskOk = $true
     Write-Host '  scheduled task created and started'
+  } catch {
+    Write-Host ('  WARNING: scheduled task failed: ' + $_.Exception.Message)
+    Write-Host '  Run PowerShell as Administrator and run this installer again.'
   }
   & netsh.exe advfirewall firewall add rule name="PiaoDaZiAuth 8787" dir=in action=allow protocol=TCP localport=8787 profile=private | Out-Null
   Write-Host '  firewall rule added (private profile, TCP 8787)'
