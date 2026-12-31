@@ -190,7 +190,8 @@ function registerIpc() {
       agree: !!(payload && payload.agree),
       client: "win/" + app.getVersion()
     };
-    return postJson(base.replace(/\/+$/, "") + "/api/apply", body, 6000);
+    // 20 秒：服务端要同步发两封邮件（验证码 + 副本），留足时间
+    return postJson(base.replace(/\/+$/, "") + "/api/apply", body, 20000);
   });
 
   ipcMain.handle("open-external", (e, url) => openExternal(url));
