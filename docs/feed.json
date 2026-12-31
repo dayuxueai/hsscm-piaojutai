@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.1.2",
-    "title": "更名「汉塑供应链智能体-票据台」：下载与公告地址已切换",
-    "published": "2026-12-31",
+    "version": "0.1.3",
+    "title": "注册通道已接通：在软件里点「申请内测」，6 位验证码直接发到邮箱",
+    "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },
   "ads": [
