@@ -335,7 +335,7 @@
     if(H){
       btn.disabled = true;
       msg.className = "apply-msg";
-      msg.textContent = "正在提交…";
+      msg.textContent = "正在提交（服务端要发一封验证码邮件，约几秒）…";
       try { r = await H.apply(payload); } catch(e){ r = { ok: false, error: "net" }; }
       btn.disabled = false;
     }
@@ -343,14 +343,23 @@
     if(r && r.ok){
       store(LS.acct, { email: email, name: name, pending: true, submitted: true, at: Date.now() });
       msg.className = "apply-msg ok";
-      msg.textContent = "已提交。审核通过后，6 位验证码会发到这个邮箱。";
+      msg.textContent = "已提交。符合范围的话，6 位验证码马上会发到这个邮箱（10 分钟内有效），没收到记得看垃圾箱。";
     } else if(r && r.error === "not-open"){
       store(LS.acct, { email: email, name: name, pending: true, local: true, at: Date.now() });
       msg.className = "apply-msg err";
       msg.textContent = "注册服务尚未开通（内测构建）。申请已暂存在本机，服务开通后请重新提交一次。";
     } else if(r && r.error === "http-429"){
       msg.className = "apply-msg err";
-      msg.textContent = "提交太频繁了，过一会儿再试。";
+      msg.textContent = "提交太频繁了，或这个邮箱 24 小时内已申请过：先查收邮箱（含垃圾箱），明天再试。";
+    } else if(r && r.error === "not-in-scope"){
+      msg.className = "apply-msg err";
+      msg.textContent = "暂不符合开放范围：邮箱格式/一次性邮箱/域名不收信，或该邮箱已被停用。";
+    } else if(r && r.error === "mail-failed"){
+      msg.className = "apply-msg err";
+      msg.textContent = "验证码邮件发送失败，请过一会儿再试。";
+    } else if(r && r.error === "timeout"){
+      msg.className = "apply-msg err";
+      msg.textContent = "等太久没回应：验证码可能还在路上，先查收邮箱（含垃圾箱），别急着重复提交。";
     } else {
       msg.className = "apply-msg err";
       msg.textContent = "提交失败，检查网络后再试一次。";
