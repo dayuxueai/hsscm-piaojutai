@@ -52,6 +52,8 @@
   .acct .who{flex:1;color:#3E4652;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .acct a{color:#24425F;text-decoration:none;font-weight:500;cursor:pointer;flex:none}
   .acct a:hover{text-decoration:underline}
+  .acct-note{margin:8px 22px 0;font-size:12px;color:#8A93A0;line-height:1.6}
+  .acct-note.warn{color:#8A5A10}
 
   .apply{margin:14px 22px 0;padding:16px;border:1px solid #E1E6EC;border-radius:12px;background:#F8FAFC}
   .apply h3{margin:0 0 4px;font-size:13px;font-weight:600}
@@ -60,6 +62,7 @@
   .field label{display:block;font-size:12px;color:#4A525C;margin-bottom:5px}
   .field input{width:100%;height:36px;border:1px solid #D8DEE5;border-radius:8px;padding:0 10px;font-family:inherit;font-size:13px;color:#16181B;background:#fff;outline:none}
   .field input:focus{border-color:#24425F}
+  .field input.code{letter-spacing:6px;font-size:15px;font-variant-numeric:tabular-nums}
   .chk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#4A525C;line-height:1.5;margin:8px 0}
   .chk input{margin:2px 0 0}
   .apply-actions{display:flex;align-items:center;gap:10px;margin-top:12px}
@@ -67,7 +70,7 @@
   .btn-ghost:hover{border-color:#24425F;color:#24425F}
   .btn-ok{border:0;background:#24425F;color:#fff;font-family:inherit;font-size:13px;font-weight:500;padding:10px 18px;border-radius:9px;cursor:pointer}
   .btn-ok:hover{background:#1D3550}
-  .btn-ok:disabled{opacity:.55;cursor:not-allowed}
+  .btn-ok:disabled,.btn-ghost:disabled{opacity:.55;cursor:not-allowed}
   .apply-msg{margin:10px 0 0;font-size:12.5px;line-height:1.6}
   .apply-msg.err{color:#B42318}
   .apply-msg.ok{color:#2F6F5E}
@@ -79,25 +82,48 @@
 
   .bottom{margin:14px 4px 0;font-size:11.5px;color:#9AA3AF;line-height:1.7;text-align:center}
 
-  .soon{padding:36px 30px 34px}
-  .soon-k{font-size:12px;color:#8A93A0;letter-spacing:.5px}
-  .soon h2{margin:6px 0 4px;font-size:18px;font-weight:600}
-  .soon p{margin:0 0 20px;font-size:13px;color:#6B7480;line-height:1.7}
-  .soon-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
-  .soon-grid div{border:1px solid #E6EAEE;border-radius:10px;padding:12px 14px;background:#FAFBFC}
-  .soon-grid b{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
-  .soon-grid span{font-size:12px;color:#8A93A0}
+  /* 总登录 / 激活设密 */
+  .auth{padding:30px 30px 28px}
+  .auth-k{font-size:12px;color:#8A93A0;letter-spacing:.5px}
+  .auth h2{margin:6px 0 6px;font-size:20px;font-weight:600}
+  .auth p.lead{margin:0 0 18px;font-size:13px;color:#6B7480;line-height:1.7}
+  .tabs{display:flex;gap:6px;margin:0 0 18px;background:#F1F4F7;border-radius:10px;padding:4px}
+  .tabs button{flex:1;border:0;background:transparent;font-family:inherit;font-size:13px;color:#5A6470;padding:8px 0;border-radius:8px;cursor:pointer}
+  .tabs button.on{background:#fff;color:#24425F;font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+  .auth-foot{margin:18px 0 0;padding-top:14px;border-top:1px solid #EEF1F4;font-size:12px;color:#8A93A0;line-height:1.8}
+  .link-btn{border:0;background:none;color:#24425F;font-family:inherit;font-size:12px;cursor:pointer;padding:0}
+  .link-btn:hover{text-decoration:underline}
+
+  /* 登录后工作台 */
+  .ws-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 16px;border-bottom:1px solid #EEF1F4}
+  .ws-hello{min-width:0}
+  .ws-hello b{display:block;font-size:15px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ws-hello span{display:block;font-size:12px;color:#8A93A0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ws-body{padding:18px 22px 8px}
+  .ws-state{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#2F5D4F;background:#F1F5F2;border:1px solid #DCE9E2;border-radius:999px;padding:5px 11px;line-height:1.4}
+  .ws-state i{width:7px;height:7px;border-radius:50%;background:#2F6F5E;flex:none}
+  .ws-state.off{background:#FBF7EC;border-color:#EEE3CB;color:#6B5A2E}
+  .ws-state.off i{background:#C99A2E}
+  .ws-warn{margin:10px 0 0;font-size:12px;color:#8A5A10;line-height:1.6}
+  .ws-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .ws-grid .m{border:1px solid #E6EAEE;border-radius:12px;padding:14px 14px 13px;background:#FAFBFC}
+  .ws-grid .m b{display:block;font-size:13.5px;font-weight:600;margin-bottom:4px}
+  .ws-grid .m span{display:block;font-size:12px;color:#8A93A0;line-height:1.6}
+  .ws-grid .m em{display:inline-block;font-style:normal;font-size:11px;color:#8A93A0;background:#EEF1F4;border-radius:4px;padding:2px 6px;margin-top:8px}
+  .ws-note{margin:16px 0 10px;padding:12px 14px;border:1px solid #E1E6EC;border-radius:11px;background:#F8FAFC;font-size:12.5px;color:#5A6470;line-height:1.7}
+  .ws-foot{padding:12px 22px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div class="shell">
+  <!-- ============ 启动卡 ============ -->
   <div class="card" id="appCard">
     <div class="card-head">
       <div class="brand">
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.1.1</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.1.4</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -106,10 +132,11 @@
     <div id="updateSlot"></div>
     <div id="adSlot"></div>
     <div class="acct" id="acctRow"></div>
+    <p class="acct-note" id="acctNote" hidden></p>
 
     <div class="apply" id="applyPanel" hidden>
       <h3>申请注册</h3>
-      <p class="sub">提交后人工审核，通过后 6 位验证码发到你填的邮箱。只收邮箱和姓名，不收手机号与身份证。</p>
+      <p class="sub">填邮箱、姓名和用途，勾选协议后提交。符合范围当场把 6 位验证码发到你填的邮箱，收到后填码、设个密码就激活了。只收邮箱和姓名，不收手机号与身份证。</p>
       <div class="field">
         <label for="apEmail">邮箱</label>
         <input type="email" id="apEmail" placeholder="name@example.com" autocomplete="off">
@@ -131,23 +158,92 @@
     </div>
 
     <div class="foot">
-      <button type="button" class="btn-primary" data-act="enter">进入总登录</button>
-      <p class="foot-note">激活一次，长期有效；日常使用不联网。</p>
+      <button type="button" class="btn-primary" id="enterBtn" data-act="enter">进入总登录</button>
+      <p class="foot-note" id="enterNote">激活一次，长期有效；日常使用不联网。</p>
     </div>
   </div>
 
-  <div class="card" id="soonPanel" hidden>
-    <div class="soon">
-      <div class="soon-k">v0.1 预览构建 · 主界面在 v0.2 接入</div>
-      <h2>总登录与主界面</h2>
-      <p id="soonDesc">这一版先把启动卡、更新提示、广告位和注册申请通道搭好。邮箱 + 密码登录、票据箱、对账、报表与打印管家按路线图依次接入。</p>
-      <div class="soon-grid">
-        <div><b>票据箱</b><span>投递、四道关、三色出口</span></div>
-        <div><b>对账</b><span>未收、待付、待补票</span></div>
-        <div><b>报表</b><span>月度汇总与明细导出</span></div>
-        <div><b>打印管家</b><span>A4 横向四等分拼版</span></div>
+  <!-- ============ 总登录：登录 / 激活并设密码 ============ -->
+  <div class="card" id="authCard" hidden>
+    <div class="auth">
+      <div class="auth-k">票搭子 · 总登录</div>
+      <h2>登录，进工作台</h2>
+      <p class="lead">邮箱 + 密码登录。登录后本机记住 7 天，日常打开不用再输密码。</p>
+      <div class="tabs">
+        <button type="button" id="tabLogin" data-act="tab-login" class="on">登录</button>
+        <button type="button" id="tabVerify" data-act="tab-verify">首次使用 · 激活并设密码</button>
       </div>
-      <button type="button" class="btn-ghost" data-act="back">返回启动卡</button>
+
+      <div id="paneLogin">
+        <div class="field">
+          <label for="lgEmail">邮箱</label>
+          <input type="email" id="lgEmail" placeholder="注册时填的邮箱" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="lgPwd">密码</label>
+          <input type="password" id="lgPwd" placeholder="登录密码" autocomplete="current-password" maxlength="128">
+        </div>
+        <div class="apply-actions">
+          <button type="button" class="btn-ok" id="lgSubmit">登录</button>
+          <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
+        </div>
+        <p class="apply-msg" id="lgMsg"></p>
+        <p class="auth-foot">忘记密码：内测期暂不支持自助找回，请用注册邮箱写信到 690772031@qq.com 申请重置。<br>还没有账号？<button type="button" class="link-btn" data-act="tab-verify">先去申请注册，收到验证码再激活 →</button></p>
+      </div>
+
+      <div id="paneVerify" hidden>
+        <div class="field">
+          <label for="vfEmail">邮箱</label>
+          <input type="email" id="vfEmail" placeholder="申请时填的邮箱" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="vfCode">6 位验证码</label>
+          <input type="text" class="code" id="vfCode" inputmode="numeric" maxlength="6" placeholder="邮件里的 6 位数字" autocomplete="one-time-code">
+        </div>
+        <div class="field">
+          <label for="vfPwd">设一个登录密码</label>
+          <input type="password" id="vfPwd" placeholder="至少 8 位，含字母和数字" autocomplete="new-password" maxlength="128">
+        </div>
+        <div class="field">
+          <label for="vfPwd2">再输一遍密码</label>
+          <input type="password" id="vfPwd2" placeholder="两次要一致" autocomplete="new-password" maxlength="128">
+        </div>
+        <div class="apply-actions">
+          <button type="button" class="btn-ok" id="vfSubmit">完成并登录</button>
+          <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
+        </div>
+        <p class="apply-msg" id="vfMsg"></p>
+        <p class="auth-foot">验证码 10 分钟内有效、只能用一次；连错 5 次作废。没收到先看垃圾箱；确实没有的话，同一邮箱 24 小时后可重新提交申请。<br>已有账号？<button type="button" class="link-btn" data-act="tab-login">直接登录 →</button></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 登录后工作台（v0.2 接模块） ============ -->
+  <div class="card" id="mainCard" hidden>
+    <div class="ws-top">
+      <div class="brand">
+        <div class="logo">搭</div>
+        <div class="ws-hello">
+          <b id="wsName">你好</b>
+          <span id="wsEmail"></span>
+        </div>
+      </div>
+      <button type="button" class="head-link" data-act="logout">退出登录</button>
+    </div>
+    <div class="ws-body">
+      <div class="ws-state" id="wsState"><i></i></div>
+      <p class="ws-warn" id="wsWarn" hidden>这台电脑的系统加密不可用，登录态只保留到本次关闭；下次打开要重新输密码。</p>
+      <div class="ws-grid">
+        <div class="m"><b>票据箱</b><span>投递、四道关、三色出口</span><em>v0.2 接入</em></div>
+        <div class="m"><b>对账</b><span>未收、待付、待补票</span><em>v0.2 接入</em></div>
+        <div class="m"><b>报表</b><span>月度汇总与明细导出</span><em>v0.2 接入</em></div>
+        <div class="m"><b>打印管家</b><span>A4 横向四等分拼版</span><em>v0.2 接入</em></div>
+      </div>
+      <p class="ws-note">账号只用来激活与登录；发票、流水、报销数据全部存在这台电脑上，不上传。</p>
+    </div>
+    <div class="ws-foot">
+      <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
+      <p class="foot-note">账号已通，票据箱、对账、报表、打印管家在 v0.2 接进来。</p>
     </div>
   </div>
 
@@ -157,14 +253,25 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.1.1";
+  var APP_VERSION = (H && H.version) ? H.version : "0.1.4";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
     acct: "piaodazi_v1_acct"
   };
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
-  var state = { feed: null, source: "none", savedAt: 0 };
+  var state = {
+    feed: null,
+    source: "none",
+    savedAt: 0,
+    view: "home",
+    session: { loggedIn: false },
+    notice: ""
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function val(id){ return String(($(id) && $(id).value) || "").replace(/^\s+|\s+$/g, ""); }
 
   function store(k, v){
     try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){}
@@ -204,9 +311,43 @@
     if(!el) return;
     H.fit(Math.ceil(el.getBoundingClientRect().height + 70));
   }
+  function setMsg(id, kind, text){
+    var el = $(id);
+    if(!el) return;
+    el.className = "apply-msg" + (kind ? " " + kind : "");
+    el.textContent = text || "";
+  }
 
+  /* ---------------- 视图切换 ---------------- */
+  function setTab(tab, keepMsg){
+    var isLogin = tab === "login";
+    $("paneLogin").hidden = !isLogin;
+    $("paneVerify").hidden = isLogin;
+    $("tabLogin").className = isLogin ? "on" : "";
+    $("tabVerify").className = isLogin ? "" : "on";
+    var a = load(LS.acct);
+    if(a && a.email){
+      if(isLogin && !val("lgEmail")) $("lgEmail").value = a.email;
+      if(!isLogin && !val("vfEmail")) $("vfEmail").value = a.email;
+    }
+    if(!keepMsg){
+      setMsg("lgMsg", "", "");
+      setMsg("vfMsg", "", "");
+    }
+  }
+  function showView(name){
+    state.view = name;
+    $("appCard").hidden = name !== "home";
+    $("authCard").hidden = name !== "login" && name !== "verify";
+    $("mainCard").hidden = name !== "main";
+    if(name === "login" || name === "verify") setTab(name, false);
+    if(name === "main") renderMain();
+    fitWindow();
+  }
+
+  /* ---------------- 启动卡 ---------------- */
   function renderUpdate(){
-    var slot = document.getElementById("updateSlot");
+    var slot = $("updateSlot");
     var f = state.feed;
     if(!f){ slot.innerHTML = '<div class="upd"><div class="upd-none">正在检查更新…</div></div>'; return; }
     var up = f.update || {};
@@ -227,7 +368,7 @@
   }
 
   function renderAd(){
-    var slot = document.getElementById("adSlot");
+    var slot = $("adSlot");
     var f = state.feed;
     if(!f){
       slot.innerHTML = '<div class="ad-wait">正在读取公告…</div>';
@@ -265,29 +406,69 @@
   }
 
   function renderAcct(){
-    var el = document.getElementById("acctRow");
+    var el = $("acctRow");
     var a = load(LS.acct);
+    var s = state.session;
+    var note = state.notice || "";
     var html;
-    if(a && a.activated){
+    if(s && s.loggedIn){
       el.className = "acct on";
-      html = '<span class="st"></span><span class="who">已激活 · ' + esc(a.email) + '</span><a data-act="switch-acct">切换账号</a>';
-    } else if(a && a.pending){
+      html = '<span class="st"></span><span class="who">已登录' + (s.online === false ? "（离线）" : "") + ' · ' + esc(s.user.email) + '</span><a data-act="logout">退出</a>';
+      if(!note && s.online === false) note = "现在连不上账号服务，先用本机记住的登录态；联网后会自动核验。";
+    } else if(a && a.pending && !a.activated){
       el.className = "acct";
-      html = '<span class="st"></span><span class="who">申请已提交，等待审核 · ' + esc(a.email) + '</span><a data-act="apply">重新填写</a>';
+      html = '<span class="st"></span><span class="who">已提交申请 · 去邮箱收验证码</span><a data-act="to-verify">输入验证码</a>';
+      if(!note) note = "验证码会发到 " + esc(a.email) + "（10 分钟内有效，没收到先看垃圾箱）。";
+    } else if(a && a.activated){
+      el.className = "acct";
+      html = '<span class="st"></span><span class="who">未登录 · ' + esc(a.email) + '</span><a data-act="to-login">登录</a>';
     } else {
       el.className = "acct";
       html = '<span class="st"></span><span class="who">账号：未激活</span><a data-act="apply">申请注册 →</a>';
     }
     el.innerHTML = html;
+    var n = $("acctNote");
+    n.textContent = note;
+    n.hidden = !note;
+    n.className = "acct-note" + (/过期|停用|连不上|失败/.test(note) ? " warn" : "");
+  }
+
+  function renderEnter(){
+    var s = state.session;
+    var on = !!(s && s.loggedIn);
+    $("enterBtn").textContent = on ? "进入工作台" : "进入总登录";
+    $("enterNote").textContent = on ? "已记住登录，打开即用；票据数据只在本机。" : "激活一次，长期有效；日常使用不联网。";
+  }
+
+  function renderMain(){
+    var s = state.session || {};
+    var u = s.user || {};
+    $("wsName").textContent = (u.name ? u.name + "，你好" : "你好");
+    $("wsEmail").textContent = u.email || "";
+    var chip = $("wsState");
+    if(s.online === true){
+      chip.className = "ws-state";
+      chip.innerHTML = "<i></i>已在线核验 · 登录有效";
+    } else if(s.online === false){
+      chip.className = "ws-state off";
+      chip.innerHTML = "<i></i>离线可用 · 已记住登录，联网后自动核验";
+    } else {
+      chip.className = "ws-state";
+      chip.innerHTML = "<i></i>已记住登录 · 正在联网核验…";
+    }
+    $("wsWarn").hidden = s.persisted !== false;
   }
 
   function render(){
     renderUpdate();
     renderAd();
     renderAcct();
+    renderEnter();
+    if(state.view === "main") renderMain();
     fitWindow();
   }
 
+  /* ---------------- 公告 ---------------- */
   async function pullRemote(){
     if(!H) return;
     var r = null;
@@ -300,8 +481,146 @@
     render();
   }
 
+  /* ---------------- 登录态 ---------------- */
+  async function syncSession(){
+    if(!H) return;
+    try {
+      var r = await H.authSession();
+      if(r && r.loggedIn && r.user && r.user.email){
+        state.session = { loggedIn: true, user: r.user, expires_at: r.expires_at || "", persisted: r.persisted !== false, online: null };
+      } else {
+        state.session = { loggedIn: false };
+      }
+    } catch(e){
+      state.session = { loggedIn: false };
+    }
+    render();
+    if(state.session.loggedIn) refreshSession();
+  }
+
+  async function refreshSession(){
+    if(!H) return;
+    var s = state.session;
+    if(!s || !s.loggedIn) return;
+    var r = null;
+    try { r = await H.authRefresh(); } catch(e){ r = { ok: false, error: "net" }; }
+    if(r && r.ok && r.user){
+      state.session = { loggedIn: true, user: r.user, expires_at: s.expires_at || "", persisted: s.persisted !== false, online: true };
+      if(state.view === "main") renderMain();
+      renderAcct();
+      return;
+    }
+    if(r && r.error === "unauthorized"){
+      state.session = { loggedIn: false };
+      state.notice = "登录已过期或已在别处退出，请重新登录。";
+      render();
+      if(state.view === "main") showView("home");
+      else if(state.view === "login") setMsg("lgMsg", "err", state.notice);
+      return;
+    }
+    // 断网 / 超时 / 服务端临时故障：保留本机登录态，标成离线
+    state.session.online = false;
+    if(state.view === "main") renderMain();
+    renderAcct();
+  }
+
+  function mapAuthError(code){
+    switch(code){
+      case "not-open": return "账号服务未开通（连不上服务地址）。";
+      case "net": return "连不上账号服务：检查网络后再试一次。";
+      case "timeout": return "等太久没回应：网络慢或服务忙，稍后再试。";
+      case "http-429": return "尝试次数过多，请 1 分钟后再试。";
+      case "bad-email": return "邮箱格式不对，检查一下。";
+      case "disabled": return "这个账号已被停用。";
+      case "bad-response": return "服务端返回异常，稍后再试。";
+      case "bad-json": return "提交内容有误，检查后重试。";
+      default: return "操作失败（" + (code || "未知") + "），稍后再试。";
+    }
+  }
+
+  function onAuthed(r){
+    state.session = { loggedIn: true, user: r.user, expires_at: r.expires_at || "", persisted: r.persisted !== false, online: true };
+    state.notice = "";
+    store(LS.acct, { email: r.user.email, name: r.user.name, activated: true, at: Date.now() });
+    setMsg("lgMsg", "", "");
+    setMsg("vfMsg", "", "");
+    render();
+    showView("main");
+  }
+
+  async function doLogin(){
+    var email = val("lgEmail");
+    var pwd = $("lgPwd").value || "";
+    if(!EMAIL_RE.test(email)){ setMsg("lgMsg", "err", "邮箱格式不对，检查一下。"); return; }
+    if(!pwd){ setMsg("lgMsg", "err", "填一下密码。"); return; }
+    var btn = $("lgSubmit");
+    if(btn.disabled) return;
+    btn.disabled = true;
+    setMsg("lgMsg", "", "正在登录…");
+    var r = null;
+    try { r = await H.authLogin({ email: email, password: pwd }); } catch(e){ r = { ok: false, error: "net" }; }
+    btn.disabled = false;
+    if(r && r.ok && r.user){
+      $("lgPwd").value = "";
+      onAuthed(r);
+      return;
+    }
+    var code = (r && r.error) || "net";
+    if(code === "bad-credentials") setMsg("lgMsg", "err", "邮箱或密码不对（连续错 5 次会锁 1 分钟）。");
+    else setMsg("lgMsg", "err", mapAuthError(code));
+    fitWindow();
+  }
+
+  async function doVerify(){
+    var email = val("vfEmail");
+    var code = val("vfCode");
+    var p1 = $("vfPwd").value || "";
+    var p2 = $("vfPwd2").value || "";
+    if(!EMAIL_RE.test(email)){ setMsg("vfMsg", "err", "邮箱格式不对，检查一下。"); return; }
+    if(!/^\d{6}$/.test(code)){ setMsg("vfMsg", "err", "验证码是邮件里的 6 位数字。"); return; }
+    if(p1.length < 8 || p1.length > 128 || !/[A-Za-z]/.test(p1) || !/\d/.test(p1)){
+      setMsg("vfMsg", "err", "密码至少 8 位，而且要同时有字母和数字。"); return;
+    }
+    if(p1 !== p2){ setMsg("vfMsg", "err", "两次输入的密码不一样。"); return; }
+    var btn = $("vfSubmit");
+    if(btn.disabled) return;
+    btn.disabled = true;
+    setMsg("vfMsg", "", "正在激活并登录…");
+    var r = null;
+    try { r = await H.authVerify({ email: email, code: code, password: p1 }); } catch(e){ r = { ok: false, error: "net" }; }
+    btn.disabled = false;
+    if(r && r.ok && r.user){
+      $("vfCode").value = ""; $("vfPwd").value = ""; $("vfPwd2").value = "";
+      onAuthed(r);
+      return;
+    }
+    var ec = (r && r.error) || "net";
+    if(ec === "code-wrong") setMsg("vfMsg", "err", "验证码不对，核对邮件里的 6 位数字（连错 5 次作废）。");
+    else if(ec === "code-expired") setMsg("vfMsg", "err", "验证码已过期或已失效。重新提交申请可以收到新码。");
+    else if(ec === "code-locked") setMsg("vfMsg", "err", "输错次数过多，这个验证码已作废；重新提交申请可收到新码。");
+    else if(ec === "weak-password") setMsg("vfMsg", "err", "密码至少 8 位，而且要同时有字母和数字。");
+    else if(ec === "no-application") setMsg("vfMsg", "err", "没找到这个邮箱的申请记录，请先回启动卡提交申请。");
+    else if(ec === "already-registered"){
+      setTab("login", true);
+      $("lgEmail").value = email;
+      setMsg("lgMsg", "err", "这个邮箱已经激活过了，直接输密码登录就行。");
+      fitWindow();
+      return;
+    }
+    else setMsg("vfMsg", "err", mapAuthError(ec));
+    fitWindow();
+  }
+
+  async function doLogout(){
+    try { if(H && H.authLogout) await H.authLogout(); } catch(e){}
+    state.session = { loggedIn: false };
+    state.notice = "";
+    render();
+    showView("home");
+  }
+
   async function boot(){
-    document.getElementById("verText").textContent = APP_VERSION;
+    $("verText").textContent = APP_VERSION;
     var c = load(LS.feed);
     if(c && c.feed){
       state.feed = c.feed;
@@ -315,59 +634,75 @@
     }
     render();
     if(H) setTimeout(pullRemote, 600);
+    await syncSession();
   }
 
+  /* ---------------- 申请注册 ---------------- */
   async function submitApply(){
-    var email = (document.getElementById("apEmail").value || "").replace(/^\s+|\s+$/g, "");
-    var name = (document.getElementById("apNick").value || "").replace(/^\s+|\s+$/g, "");
-    var purpose = (document.getElementById("apWhy").value || "").replace(/^\s+|\s+$/g, "");
-    var agree = document.getElementById("apAgree").checked;
-    var msg = document.getElementById("applyMsg");
-    var btn = document.getElementById("apSubmit");
-    var re = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+    var email = val("apEmail");
+    var name = val("apNick");
+    var purpose = val("apWhy");
+    var agree = $("apAgree").checked;
 
-    if(!re.test(email)){ msg.className = "apply-msg err"; msg.textContent = "邮箱格式不对，检查一下。"; return; }
-    if(name.length < 2){ msg.className = "apply-msg err"; msg.textContent = "姓名填 2–20 个字。"; return; }
-    if(!agree){ msg.className = "apply-msg err"; msg.textContent = "需勾选同意《用户协议》与《隐私政策》才能提交。"; return; }
+    if(!EMAIL_RE.test(email)){ setMsg("applyMsg", "err", "邮箱格式不对，检查一下。"); return; }
+    if(name.length < 2){ setMsg("applyMsg", "err", "姓名填 2–20 个字。"); return; }
+    if(!agree){ setMsg("applyMsg", "err", "需勾选同意《用户协议》与《隐私政策》才能提交。"); return; }
 
     var payload = { email: email, name: name, purpose: purpose, agree: true };
     var r = { ok: false, error: "net" };
+    var btn = $("apSubmit");
     if(H){
+      if(btn.disabled) return;
       btn.disabled = true;
-      msg.className = "apply-msg";
-      msg.textContent = "正在提交（服务端要发一封验证码邮件，约几秒）…";
+      setMsg("applyMsg", "", "正在提交（服务端要发一封验证码邮件，约几秒）…");
       try { r = await H.apply(payload); } catch(e){ r = { ok: false, error: "net" }; }
       btn.disabled = false;
     }
 
     if(r && r.ok){
       store(LS.acct, { email: email, name: name, pending: true, submitted: true, at: Date.now() });
-      msg.className = "apply-msg ok";
-      msg.textContent = "已提交。符合范围的话，6 位验证码马上会发到这个邮箱（10 分钟内有效），没收到记得看垃圾箱。";
-    } else if(r && r.error === "not-open"){
+      state.notice = "";
+      $("applyPanel").hidden = true;
+      $("applyMsg").textContent = "";
+      $("apAgree").checked = false;
+      render();
+      showView("verify");
+      $("vfEmail").value = email;
+      $("vfCode").value = ""; $("vfPwd").value = ""; $("vfPwd2").value = "";
+      setMsg("vfMsg", "ok", "申请已提交，6 位验证码已发到 " + email + "（10 分钟内有效，没收到先看垃圾箱）。填码、设个密码就激活了。");
+      $("vfCode").focus();
+      fitWindow();
+      return;
+    }
+    if(r && r.error === "not-open"){
       store(LS.acct, { email: email, name: name, pending: true, local: true, at: Date.now() });
-      msg.className = "apply-msg err";
-      msg.textContent = "注册服务尚未开通（内测构建）。申请已暂存在本机，服务开通后请重新提交一次。";
+      setMsg("applyMsg", "err", "账号服务尚未开通（内测构建）。申请已暂存在本机，服务开通后请重新提交一次。");
     } else if(r && r.error === "http-429"){
-      msg.className = "apply-msg err";
-      msg.textContent = "提交太频繁了，或这个邮箱 24 小时内已申请过：先查收邮箱（含垃圾箱），明天再试。";
+      setMsg("applyMsg", "err", "提交太频繁了，或这个邮箱 24 小时内已申请过：先查收邮箱（含垃圾箱），收到验证码就直接去激活；没收到明天再试。");
     } else if(r && r.error === "not-in-scope"){
-      msg.className = "apply-msg err";
-      msg.textContent = "暂不符合开放范围：邮箱格式/一次性邮箱/域名不收信，或该邮箱已被停用。";
+      setMsg("applyMsg", "err", "暂不符合开放范围：邮箱格式/一次性邮箱/域名不收信，或该邮箱已被停用。");
     } else if(r && r.error === "mail-failed"){
-      msg.className = "apply-msg err";
-      msg.textContent = "验证码邮件发送失败，请过一会儿再试。";
+      setMsg("applyMsg", "err", "验证码邮件发送失败，请过一会儿再试。");
     } else if(r && r.error === "timeout"){
-      msg.className = "apply-msg err";
-      msg.textContent = "等太久没回应：验证码可能还在路上，先查收邮箱（含垃圾箱），别急着重复提交。";
+      setMsg("applyMsg", "err", "等太久没回应：验证码可能还在路上，先查收邮箱（含垃圾箱），别急着重复提交。");
     } else {
-      msg.className = "apply-msg err";
-      msg.textContent = "提交失败，检查网络后再试一次。";
+      setMsg("applyMsg", "err", "提交失败，检查网络后再试一次。");
     }
     renderAcct();
     fitWindow();
   }
 
+  function openApply(){
+    var a = load(LS.acct);
+    if(a && a.email && !val("apEmail")) $("apEmail").value = a.email;
+    if(a && a.name && !val("apNick")) $("apNick").value = a.name;
+    $("applyPanel").hidden = false;
+    setMsg("applyMsg", "", "");
+    $("apEmail").focus();
+    fitWindow();
+  }
+
+  /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function(e){
     var el = e.target.closest ? e.target.closest("[data-act]") : null;
     if(!el) return;
@@ -386,40 +721,61 @@
     }
     if(act === "apply"){
       e.preventDefault();
-      document.getElementById("applyPanel").hidden = false;
-      document.getElementById("applyMsg").textContent = "";
-      document.getElementById("apEmail").focus();
-      fitWindow();
+      openApply();
       return;
     }
     if(act === "close-apply"){
       e.preventDefault();
-      document.getElementById("applyPanel").hidden = true;
+      $("applyPanel").hidden = true;
       fitWindow();
       return;
     }
-    if(act === "switch-acct"){
+    if(act === "tab-login"){
       e.preventDefault();
-      store(LS.acct, null);
-      renderAcct();
+      setTab("login", false);
+      fitWindow();
+      return;
+    }
+    if(act === "tab-verify"){
+      e.preventDefault();
+      setTab("verify", false);
+      fitWindow();
+      return;
+    }
+    if(act === "to-login"){
+      e.preventDefault();
+      showView("login");
+      $("lgPwd").focus();
+      return;
+    }
+    if(act === "to-verify"){
+      e.preventDefault();
+      showView("verify");
+      $("vfCode").focus();
+      return;
+    }
+    if(act === "home"){
+      e.preventDefault();
+      showView("home");
       return;
     }
     if(act === "enter"){
       e.preventDefault();
-      var a = load(LS.acct);
-      document.getElementById("appCard").hidden = true;
-      document.getElementById("soonPanel").hidden = false;
-      document.getElementById("soonDesc").textContent = (a && a.activated)
-        ? "已激活。邮箱 + 密码登录、票据箱、对账、报表与打印管家按路线图依次接入。"
-        : "你还未完成注册激活（先申请，审核通过后收验证码）。这一版先把启动卡、更新提示、广告位与申请通道搭好，登录与主界面在 v0.2 接入。";
-      fitWindow();
+      var s = state.session;
+      if(s && s.loggedIn){
+        state.notice = "";
+        render();
+        showView("main");
+        refreshSession();
+      } else {
+        showView("login");
+        $("lgEmail").focus();
+      }
       return;
     }
-    if(act === "back"){
+    if(act === "logout"){
       e.preventDefault();
-      document.getElementById("soonPanel").hidden = true;
-      document.getElementById("appCard").hidden = false;
-      fitWindow();
+      doLogout();
       return;
     }
     if(act === "recheck"){
@@ -429,7 +785,27 @@
     }
   });
 
-  document.getElementById("apSubmit").addEventListener("click", submitApply);
+  $("apSubmit").addEventListener("click", submitApply);
+  $("lgSubmit").addEventListener("click", doLogin);
+  $("vfSubmit").addEventListener("click", doVerify);
+
+  // 回车提交
+  function enterTo(id, fn){
+    var el = $(id);
+    if(!el) return;
+    el.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); fn(); }
+    });
+  }
+  enterTo("paneLogin", doLogin);
+  enterTo("paneVerify", doVerify);
+  enterTo("applyPanel", function(){ if($("applyPanel").hidden) return; submitApply(); });
+
+  // 验证码只留 6 位数字
+  $("vfCode").addEventListener("input", function(){
+    var v = String(this.value || "").replace(/\D/g, "").slice(0, 6);
+    if(v !== this.value) this.value = v;
+  });
 
   boot();
 })();

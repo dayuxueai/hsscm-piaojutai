@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.1.3",
-    "title": "注册通道已接通：在软件里点「申请内测」，6 位验证码直接发到邮箱",
+    "version": "0.1.4",
+    "title": "验证码激活、设密码、登录都通了：登录后本机记住 7 天",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },

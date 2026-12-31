@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.1.3</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.1.4</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.1.3</h3>
+        <h3>票搭子 v0.1.4</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.1.3.exe</li>
-          <li><b>大小</b>　约 101 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">a9f7b3aa75da8886022b58e9eda63238600bf6229abc43cb0bcc939060a5214f</span></li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.1.4.exe</li>
+          <li><b>大小</b>　约 101.3 MB</li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">ffba6e3b5195b42ce86b6b89aa0417fe705e1de0c4082fb36cabb59ec68d6fdc</span></li>
         </ul>
       </div>
       <div>
@@ -298,6 +298,16 @@
       <p class="sec-p">打开软件时，它会读一次公告文件：有新版就有更新条，没有就显示「已是最新版本」。不用重新下载整个软件。</p>
     </div>
     <div class="log">
+      <div class="log-row">
+        <div class="log-v">v0.1.4<small>2027-01-01</small></div>
+        <ul>
+          <li>账号闭环打通：申请提交后自动进入「激活并设密码」，填邮箱里的 6 位验证码 + 设一个密码（至少 8 位，含字母和数字）即完成注册并登录</li>
+          <li>新增总登录页：邮箱 + 密码登录；错密码、验证码过期/输错作废、尝试过多锁定等都有明确提示</li>
+          <li>登录后本机记住 7 天（用系统 DPAPI 加密保存凭据，换电脑、换账户都解不开），退出登录即清除</li>
+          <li>断网也能用记住的登录态进工作台；登录过期或已在别处退出会自动退回未登录并提示重新登录</li>
+          <li>登录后进入工作台：票据箱、对账、报表、打印管家在 v0.2 接进来</li>
+        </ul>
+      </div>
       <div class="log-row">
         <div class="log-v">v0.1.3<small>2027-01-01</small></div>
         <ul>
@@ -340,11 +350,11 @@
       <p class="sec-k">常见问题</p>
       <h2>你可能想问的</h2>
     </div>
-    <details><summary>为什么要申请注册？</summary><p>软件免费发布，为防刷号和滥用，注册采用人工审核：填邮箱和姓名，审核通过后发 6 位验证码。只收邮箱与姓名，不收手机号、身份证。</p></details>
-    <details><summary>我的发票会被上传吗？</summary><p>不会。票据识别、账本、报表、打印都在你的电脑上完成，离线可用。打开软件时只联网拉一次公告（更新与广告），不传任何票据内容。</p></details>
+    <details><summary>为什么要申请注册？</summary><p>软件免费发布，为防刷号和滥用才需要注册：在软件里填邮箱和姓名提交申请，符合范围当场把 6 位验证码发到你邮箱；收到后填码、设个密码就激活，之后用邮箱 + 密码登录。只收邮箱与姓名，不收手机号、身份证。</p></details>
+    <details><summary>我的发票会被上传吗？</summary><p>不会。票据识别、账本、报表、打印都在你的电脑上完成，离线可用。打开软件时只联网拉一次公告（更新与广告），账号只在申请、激活、登录时用到，不传任何票据内容。</p></details>
     <details><summary>为什么下载时会被 Windows 拦截？</summary><p>安装包未购买代码签名证书，SmartScreen 会提示「未知发布者」。点「更多信息 → 仍要运行」即可，并用页面上的 SHA-256 核对文件。</p></details>
     <details><summary>它能替代会计做账报税吗？</summary><p>不替代。它把票据整理、归类、对账和排版做到位，导出给会计；涉及代垫运费、税目归类等需要专业判断的，它会标黄交给你和会计确认。</p></details>
-    <details><summary>断网能用吗？</summary><p>能。激活一次后长期有效，日常登录与使用都在本机完成。</p></details>
+    <details><summary>断网能用吗？</summary><p>能。登录一次后本机记住 7 天，连不上账号服务时也能用记住的登录态进工作台；票据数据只在本机处理。</p></details>
   </div>
 </section>
 
