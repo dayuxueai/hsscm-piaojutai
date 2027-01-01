@@ -77,27 +77,34 @@ const DEFAULT_NOTE = {
   required_purposes: ["餐费", "运费", "日常报销费用", "日常经营费用", "垫付资金", "代收货款", "差旅费", "会议费", "工程款", "资金退还", "律师费", "其他"]
 };
 
-// 打印默认模板：A4 横向 2×2 四等分，发票锚右下，右上留粘贴位，格间虚线裁剪线
+// 打印默认模板：A4 横向 2×2 四等分，发票锚右下，左上留粘贴位，格间虚线裁剪线
+// 2027-01-01 15:35 大鱼实测定版：票面宽 122mm（1.5:1 在 4.1mm 边距基准下能放的最大宽），
+// 打印时用默认页边距（WPS 页边距设置不动）+ 打印方式「实际大小 / 100%」。
 const DEFAULT_PRINT = {
   mode: "reimburse-grid",          // reimburse-grid | single | custom
   paper: "A4",
   orientation: "landscape",        // 锁定横向
   page_mm: { width: 297, height: 210 },
   grid: { cols: 2, rows: 2 },
-  cell_padding_mm: 4,
+  // 格内边距 4.1mm = 安全线（WPS 默认页边距 上3.98/左3.98/右4.02/下2.84 → 取最大 4.02 上取整 4.1，四边对称）
+  cell_padding_mm: 4.1,
   invoice: {
-    width_mm: 100,
+    width_mm: 122,
     // 用 PDF 实际页宽算高度，不写死；这里只是排版的参考比例（宽:高 ≈ 1.5:1）
     aspect: 1.5,
     anchor: "bottom-right",
-    offset_right_mm: 4,
-    offset_bottom_mm: 4
+    // 距右/下 4.1mm：与骨架安全线同值（以 WPS 默认页边距为基础）
+    offset_right_mm: 4.1,
+    offset_bottom_mm: 4.1
   },
-  // 粘贴位：左上角留贴发票的空白区（大鱼 2027-01-01 01:51 定）
+  // 粘贴位：左上角留贴发票的空白区（大鱼 2027-01-01 01:51 定）；距格边 = cell_padding_mm（4.1）
   paste_box: { corner: "top-left", width_mm: 25, height_mm: 15 },
+  // 票面与粘贴位净距的提醒阈值（mm）：默认 122mm 宽时净距 0.47mm，定版后不再每次弹提醒；
+  // 再往大调（>122.5mm）才提示余量过小
+  paste_warn_mm: 0.4,
   cut_line: { width_mm: 0.2, style: "dashed", corner_marks: true },
-  // 左上角让给粘贴位，角标挪左下角
-  corner_label: { position: "bottom-left", size_pt: 8, fields: ["seq", "batch", "amount"] }
+  // 票面下方不印任何备注/角标（大鱼 2027-01-01 13:53 定：只排版、单纯打印）；字段清空，旧配置里带 fields 也不再渲染
+  corner_label: { enabled: false, position: "bottom-left", size_pt: 8, fields: [] }
 };
 
 // 阈值默认（可在配置里改；真实样本再校准）

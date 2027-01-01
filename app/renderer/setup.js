@@ -333,8 +333,9 @@
       "<b>纸</b>：A4 横向 " + page.width + "×" + page.height + "mm ｜ " + (g.cols || 2) + "×" + (g.rows || 2) + " 四等分（每格 " + (page.width / (g.cols || 2)).toFixed(1) + "×" + (page.height / (g.rows || 2)).toFixed(1) + "mm）｜ 格内边距 " + (pr.cell_padding_mm == null ? 4 : pr.cell_padding_mm) + "mm",
       "<b>票面</b>：宽 " + inv.width_mm + "mm（等比约 " + (inv.width_mm / (inv.aspect || 1.5)).toFixed(1) + "mm 高），锚右下（距右 " + inv.offset_right_mm + "mm、距下 " + inv.offset_bottom_mm + "mm），不缩小",
       "<b>粘贴位</b>：左上角留白 " + pb.width_mm + "×" + pb.height_mm + "mm（距左 / 上各 " + (pr.cell_padding_mm == null ? 4 : pr.cell_padding_mm) + "mm）——打印时不印框、不印字、什么都不印",
-      "<b>角标</b>：左下角 " + (cl.size_pt || 8) + "pt，内容「序号｜批次｜用途｜金额」",
-      "<b>裁剪线</b>：格间 " + (cut.width_mm || 0.2) + "mm 虚线 + 四角十字"
+      "<b>票面下方</b>：不印任何备注/角标——只排版、单纯打印",
+      "<b>裁剪线</b>：格间 " + (cut.width_mm || 0.2) + "mm 虚线 + 四角十字（收在四边 4.1mm 安全线内）",
+      "<b>打印</b>：用默认页边距（不用改页边距设置），打印方式选「实际大小 / 100%」；四格沿中线 148.5 / 105mm 对称"
     ];
     return rows.map(function (s) { return "<div>" + s + "</div>"; }).join("");
   }
@@ -404,7 +405,7 @@
     var txt;
     if (r && r.ok) {
       txt = "已生成" + (kind === "calibration" ? "试印校准页" : "示例拼版") + " PDF：" + r.path +
-        (r.opened ? "（已用系统看图/阅读器打开，按 Ctrl+P 打印，选「实际大小 / 100%」）" : "");
+        (r.opened ? "（已用系统看图/阅读器打开，按 Ctrl+P 打印：打印方式选「实际大小 / 100%」，页边距用默认不用改）" : "");
     } else {
       txt = "生成失败：" + ((r && (r.error || fmtErrors(r.errors))) || "未知原因");
     }
@@ -444,7 +445,7 @@
     });
     h += '</div>';
     var pr = p.print || {}, g = pr.grid || {}, iv = pr.invoice || {}, pb = pr.paste_box || {};
-    h += '<div class="ws-note">打印模板：A4 横向 ' + (g.cols || 2) + '×' + (g.rows || 2) + ' · 票面宽 ' + iv.width_mm + 'mm（不缩小）· 左上留白 ' + pb.width_mm + '×' + pb.height_mm + 'mm 粘贴位（打印不印任何东西）· 角标左下<br>票种 ' + (p.ticket_types || []).length + ' 类 · 备注上限 ' + (((p.spaces[firstEnabled()] || {}).note || {}).max_chars || 80) + ' 字 · 配置「' + esc(p.label || "") + '」</div>';
+    h += '<div class="ws-note">打印模板：A4 横向 ' + (g.cols || 2) + '×' + (g.rows || 2) + ' · 票面宽 ' + iv.width_mm + 'mm（不缩小）· 左上留白 ' + pb.width_mm + '×' + pb.height_mm + 'mm 粘贴位（打印不印任何东西）· 票面下不印备注/角标<br>票种 ' + (p.ticket_types || []).length + ' 类 · 备注上限 ' + (((p.spaces[firstEnabled()] || {}).note || {}).max_chars || 80) + ' 字 · 配置「' + esc(p.label || "") + '」</div>';
     slot.innerHTML = h;
   }
 

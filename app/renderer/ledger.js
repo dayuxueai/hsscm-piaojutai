@@ -1,5 +1,5 @@
 /* 票搭子 v0.2 · 账本（渲染层）
-   已入账票据的台账：按空间分开看（不混两本账），批次内序号 ①.. 与拼版角标、明细表同号；
+   已入账票据的台账：按空间分开看（不混两本账），批次内序号 ①.. 与明细表同号（打印拼版不印任何序号/备注）；
    可导出《费用明细表》xlsx。依赖：window.piaodazi（ledgerList / ledgerExport / profileGet）。 */
 (function () {
   "use strict";
@@ -106,7 +106,7 @@
   function render() {
     var el = $("wsLedger");
     if (!el) return;
-    var h = '<div class="ibx-hd"><b>账本</b><span>已入账票据的台账 · 批次内序号与拼版角标、明细表同号 · 两个空间分开看、不混账</span></div>';
+    var h = '<div class="ibx-hd"><b>账本</b><span>已入账票据的台账 · 批次内序号与明细表同号 · 两个空间分开看、不混账</span></div>';
 
     if (!st.profile) {
       h += '<p class="ibx-empty">先把配置向导走完（至少要有一个主体），账本才知道按哪个主体归账。</p>';

@@ -1,5 +1,5 @@
 /* 票搭子 v0.2 · 打印管家（渲染层）
-   已入账票据按「空间 + 批次(月份)」拼成 A4 横向 2×2 拼版 PDF（真实票据、票面 100mm 宽不缩、左上留粘贴位、左下角标）。
+   已入账票据按「空间 + 批次(月份)」拼成 A4 横向 2×2 拼版 PDF（真实票据、票面宽不缩、左上留粘贴位、票面下不印备注/角标，仅排版）。
    依赖：window.piaodazi（printBatches/printImpose/profileGet）。 */
 (function () {
   "use strict";
@@ -70,7 +70,8 @@
       return h;
     }
     var h2 = '<p class="ibx-msg ok">已生成拼版：' + esc(r.path) + "<br>共 " + r.pages + " 页，贴上 " + r.placed.length + " 张" +
-      (r.opened ? "" : "（已存盘，没自动打开）") + "</p>";
+      (r.opened ? "" : "（已存盘，没自动打开）") +
+      "<br>打印时：打印方式选「实际大小 / 100%」，页边距用默认不用改。</p>";
     h2 += '<div class="ibx-meta">' + r.placed.map(function (p) {
       return esc(p.seq + " " + p.purpose + " ¥" + p.amount + "（" + p.w_mm + "×" + p.h_mm + "mm，第 " + p.page + " 页第 " + p.cell + " 格）");
     }).join("　") + "</div>";
@@ -89,7 +90,8 @@
     var el = $("wsPrint");
     if (!el) return;
     var h = "";
-    h += '<div class="ibx-hd"><b>打印管家</b><span>A4 横向 · 2×2 拼版 · 票面 100mm 宽不缩 · 左上留粘贴位（纯留白）</span></div>';
+    var invW = (st.profile && st.profile.print && st.profile.print.invoice && st.profile.print.invoice.width_mm) || 122;
+    h += '<div class="ibx-hd"><b>打印管家</b><span>A4 横向 · 2×2 拼版 · 票面 ' + invW + "mm 宽不缩 · 左上留粘贴位（纯留白）</span></div>";
 
     if (!st.profile) {
       h += '<p class="ibx-empty">先把配置向导走完（至少一个有统一社会信用代码的主体），才能拼版打印。</p>';
@@ -120,7 +122,8 @@
     if (cur) {
       h += '<div class="ibx-meta">这一批：' + esc(cur.spaceName) + " · " + esc(cur.month) + " · 已入账 " + cur.count + " 张、合计 ¥" + yuan(cur.amount) +
         "；能打印 " + cur.printable + " 张" + (cur.missing ? "，" + cur.missing + " 张缺原始文件会跳过" : "") + "。</div>";
-      h += '<div class="ibx-meta">拼出来是：每页 4 格（148.5×105mm），票面锚每格右下、宽 100mm（放不进的票按比例缩并提示），左上角 25×15mm 留白当粘贴位（纸上不印），每格左下角标「序号｜批次｜用途｜金额」。</div>';
+      h += '<div class="ibx-meta">拼出来是：每页 4 格（148.5×105mm），票面锚每格右下、宽 ' + invW + "mm（放不进的票按比例缩并提示），左上角 25×15mm 留白当粘贴位（纸上不印），票面下方不印任何备注/角标（只排版、单纯打印）。</div>";
+      h += '<div class="ibx-meta"><b>打印提醒</b>：WPS 等打印对话框里「打印方式」选「实际大小 / 100%」；「页边距」保持<b>默认</b>不用改（版面已按打印机默认边距 4.1mm 适配，四格以纸中线 148.5 / 105mm 对称，沿虚线裁开四份等大）。别选「适合纸张 / 缩小以适应」。</div>';
     }
     if (st.msg.text) h += '<p class="ibx-msg ' + esc(st.msg.kind) + '">' + esc(st.msg.text) + "</p>";
     h += resultHtml();

@@ -65,18 +65,21 @@ function layoutCheck(print) {
       const pbox = corner === "top-right"
         ? { x1: ox + cellW - pad - bw, y1: oy + pad, x2: ox + cellW - pad, y2: oy + pad + bh }
         : { x1: ox + pad, y1: oy + pad, x2: ox + pad + bw, y2: oy + pad + bh };
-      const inter = !(invBox.x2 <= pbox.x1 || invBox.x1 >= pbox.x2 || invBox.y2 <= pbox.y1 || invBox.y1 >= pbox.y2);
+      // 容差 0.001mm：贴边（如 122.7mm 上限、票顶正好贴粘贴位底）不算重叠
+      const inter = !(invBox.x2 <= pbox.x1 + 0.001 || invBox.x1 >= pbox.x2 - 0.001 || invBox.y2 <= pbox.y1 + 0.001 || invBox.y1 >= pbox.y2 - 0.001);
       const inside = invBox.x1 >= ox + pad - 0.001 && invBox.x2 <= ox + cellW - pad + 0.001 &&
                      invBox.y1 >= oy + pad - 0.001 && invBox.y2 <= oy + cellH - pad + 0.001;
       if (inter) overlap = true;
       if (!inter) {
-        // 票面顶边与粘贴位底边之间至少留 2mm 余量，否则换一台打印机/纸偏一点就可能压上
+        // 票面顶边与粘贴位底边之间的净距提醒阈值（print.paste_warn_mm，默认 0.4mm）：
+        // 2027-01-01 定版票面 122mm 时净距 0.47mm（不重叠、可印），阈值随之收到 0.4mm；再往大调才提示
+        const warnMm = pr.paste_warn_mm == null ? 0.4 : Number(pr.paste_warn_mm);
         const clearance = Math.min(
           Math.abs(invBox.y1 - pbox.y2),
           corner === "top-right" ? Math.abs(pbox.x1 - invBox.x2) : Math.abs(pbox.x2 - invBox.x1)
         );
-        if (clearance < 2) {
-          warnings.push("第 " + (r * cols + c + 1) + " 格：票面与" + cornerName + "粘贴位只隔 " + clearance.toFixed(1) + "mm（建议 ≥ 2mm），试印后建议微调票面位置或粘贴位");
+        if (clearance < warnMm - 1e-9) {
+          warnings.push("第 " + (r * cols + c + 1) + " 格：票面与" + cornerName + "粘贴位只隔 " + clearance.toFixed(1) + "mm（未重叠，但余量很小；试印后建议微调票面宽度或粘贴位）");
         }
       }
       if (!inside) errors.push("第 " + (r * cols + c + 1) + " 格：票面超出格内边距（票面 " +

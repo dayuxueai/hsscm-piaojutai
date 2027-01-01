@@ -5,12 +5,18 @@
  *
  * 做法（设计稿 13.1：排版前置到 PDF 拼版）：
  *   1. 选票：票据箱里 status=booked 的票，按「空间 + 批次(归发生月 YYYY-MM)」归拢；
- *   2. 版面骨架：每页由 print_html.buildImposeFrameHtml 出一张「只有格线/十字/左下角标」的 HTML，
- *      主进程 printToPDF 成单页 A4 横向 PDF（页面干净，不印粘贴位）；
- *   3. 贴票：pdf-lib 把每张票的 PDF 第 1 页（或 JPG/PNG，BMP 先转 PNG）按「票面宽 100mm、右下锚定」的
+ *   2. 版面骨架：每页由 print_html.buildImposeFrameHtml 出一张「只有格线/十字」的 HTML，
+ *      主进程 printToPDF 成单页 A4 横向 PDF（页面干净，不印粘贴位、不印任何备注/角标）；
+ *   3. 贴票：pdf-lib 把每张票的 PDF 第 1 页（或 JPG/PNG，BMP 先转 PNG）按「票面宽、右下锚定」的
  *      毫米坐标画到骨架上——矢量缩放，不缩小（放不进格子时按比例缩到能放，并给出提示）。
  *
- * 版式口径沿用 2027-01-01 定稿：左上 25×15mm 纯留白（只参与防重叠校验，不印），左下角标「序号｜批次｜用途｜金额」。
+ * 版式口径（2027-01-01 定稿；13:53 大鱼改）：左上 25×15mm 纯留白（只参与防重叠校验，不印），
+ * 票面下方不印任何备注/角标——只排版、单纯打印。
+ * 2027-01-01 15:25 边距基准改为「WPS 默认页边距」：上3.98/左3.98/右4.02/下2.84 → 取最大 4.02 上取整 4.1mm，
+ * 四边统一对称安全线（见 print_html.SAFE_MM）；票面距右/下 4.1mm、格内边距 4.1mm，所有墨迹 ≥4.1mm，
+ * 打印时不用改 WPS 页边距（打印方式选「实际大小/100%」），中线 148.5/105 严格对称四等分。
+ * 2027-01-01 15:35 大鱼实测定版：默认票面宽 122mm（1.5:1 时切到 122.7mm 上限前留 0.7mm 余量），
+ * 票面净距粘贴位底 0.47mm 不重叠；界面统一提醒「用默认边距打印 + 实际大小 100%」。
  */
 
 const fs = require("fs");
@@ -31,7 +37,7 @@ function batchOf(t) {
   return /^\d{4}-\d{2}/.test(d || "") ? d.slice(0, 7) : "未定";
 }
 
-/** 序号：1–20 ①..⑳，21–35 ㉑..㉟，再往后 (36)…（明细表、角标、书签用同一个序号） */
+/** 序号：1–20 ①..⑳，21–35 ㉑..㉟，再往后 (36)…（明细表、书签用同一个序号；打印拼版不印序号） */
 function seqLabel(n) {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x2460 + n - 1);
   if (n >= 21 && n <= 35) return String.fromCharCode(0x3251 + n - 21);
@@ -75,18 +81,31 @@ function selectBatch(tickets, space, month) {
 
 /* ---------------- 尺寸识别（PDF / JPG / PNG / BMP） ---------------- */
 
-async function pdfFirstPageSize(bytes) {
-  // 先粗读 MediaBox 里的 /MediaBox [0 0 w h]，省得每个 PDF 都完整解析；读不到再用 pdf-lib
-  const src = Buffer.from(bytes).toString("latin1", 0, Math.min(bytes.length, 400000));
-  const m = src.match(/\/MediaBox\s*\[\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\]/);
-  if (m) {
-    const w = Math.abs(parseFloat(m[3]) - parseFloat(m[1])), h = Math.abs(parseFloat(m[4]) - parseFloat(m[2]));
-    if (w > 0 && h > 0) return { width: w, height: h };
-  }
+/**
+ * 读 PDF 第 1 页的「实际可见票面框」：有 /CropBox 就按 CropBox（与 MediaBox 求交），没有就是整页。
+ * 为什么：有些电子发票（例如网页「打印为 PDF」存的）页面是整张 A4，票面本体靠 /CropBox 框出来；
+ * pdf-lib 默认按 MediaBox 整页贴图，会把整张 A4 缩进格子里，票面就缩成很小一块（2027-01-01 实测发现）。
+ * 返回 { width, height, crop:{left,bottom,right,top}, cropped }
+ */
+async function pdfFirstPageBox(bytes) {
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
   const p = doc.getPage(0);
-  const s = p.getSize();
-  return { width: s.width, height: s.height };
+  const mb = p.getMediaBox();
+  let cb = null;
+  try { cb = p.getCropBox(); } catch (e) { cb = null; }
+  let x0 = mb.x, y0 = mb.y, x1 = mb.x + mb.width, y1 = mb.y + mb.height;
+  if (cb && cb.width > 1 && cb.height > 1) {
+    const cx0 = Math.max(x0, cb.x), cy0 = Math.max(y0, cb.y);
+    const cx1 = Math.min(x1, cb.x + cb.width), cy1 = Math.min(y1, cb.y + cb.height);
+    if (cx1 - cx0 > 1 && cy1 - cy0 > 1) { x0 = cx0; y0 = cy0; x1 = cx1; y1 = cy1; }
+  }
+  const cropped = Math.abs((x1 - x0) - mb.width) > 0.5 || Math.abs((y1 - y0) - mb.height) > 0.5 || Math.abs(x0 - mb.x) > 0.5 || Math.abs(y0 - mb.y) > 0.5;
+  return { width: x1 - x0, height: y1 - y0, crop: { left: x0, bottom: y0, right: x1, top: y1 }, cropped };
+}
+
+async function pdfFirstPageSize(bytes) {
+  const b = await pdfFirstPageBox(bytes);
+  return { width: b.width, height: b.height };
 }
 
 function jpegSize(buf) {
@@ -187,15 +206,15 @@ function computeLayout(print, items) {
   const cols = Number(g.cols) || 2, rows = Number(g.rows) || 2;
   const perPage = cols * rows;
   const cellW = page.width / cols, cellH = page.height / rows;
-  const pad = Number(pr.cell_padding_mm == null ? 4 : pr.cell_padding_mm);
+  const pad = Number(pr.cell_padding_mm == null ? PH.SAFE_MM : pr.cell_padding_mm);
   const inv = pr.invoice || {};
-  const baseW = Number(inv.width_mm || 100);
-  const offR = Number(inv.offset_right_mm == null ? 4 : inv.offset_right_mm);
-  const offB = Number(inv.offset_bottom_mm == null ? 4 : inv.offset_bottom_mm);
+  const baseW = Number(inv.width_mm || 122);
+  const offR = Number(inv.offset_right_mm == null ? PH.SAFE_MM : inv.offset_right_mm);
+  const offB = Number(inv.offset_bottom_mm == null ? PH.SAFE_MM : inv.offset_bottom_mm);
   const pb = pr.paste_box || {};
   const corner = pb.corner === "top-right" ? "top-right" : "top-left";
   const bw = Number(pb.width_mm || 0), bh = Number(pb.height_mm || 0);
-  const clearanceMin = 1.5; // 票面顶边到粘贴位底边至少留的空隙
+  const clearanceMin = 0; // 票面顶边到粘贴位底边的最小空隙：0 = 允许相切（4.1mm 边距下 1.5:1 的票最大约 122.7mm 宽正好贴到 25×15 粘贴位底边；是否提醒由 layoutCheck 的 <2mm warning 负责）
   const maxH = cellH - offB - (pad + bh + clearanceMin);
   const maxW = cellW - offR - pad;
 
@@ -219,7 +238,9 @@ function computeLayout(print, items) {
       ? { x1: ox + cellW - pad - bw, y1: oy + pad, x2: ox + cellW - pad, y2: oy + pad + bh }
       : { x1: ox + pad, y1: oy + pad, x2: ox + pad + bw, y2: oy + pad + bh };
     const invBox = { x1: x, y1: y, x2: x + w, y2: y + h };
-    const inter = !(invBox.x2 <= pbox.x1 || invBox.x1 >= pbox.x2 || invBox.y2 <= pbox.y1 || invBox.y1 >= pbox.y2);
+    // 容差 0.001mm：票面正好缩到可用高度（贴粘贴位底/安全线）时，浮点可能差 1e-14 被误判成重叠
+    const EPS = 0.001;
+    const inter = !(invBox.x2 <= pbox.x1 + EPS || invBox.x1 >= pbox.x2 - EPS || invBox.y2 <= pbox.y1 + EPS || invBox.y1 >= pbox.y2 - EPS);
     if (inter) overlapErr = "第 " + (i + 1) + " 张（" + it.seq + "）的票面框会压到" + (corner === "top-right" ? "右上" : "左上") + "粘贴位（" + bw + "×" + bh + "mm）：不允许出图，请调小票面宽度或粘贴位尺寸";
     const inside = invBox.x1 >= ox + pad - 0.001 && invBox.x2 <= ox + cellW - pad + 0.001 &&
                    invBox.y1 >= oy + pad - 0.001 && invBox.y2 <= oy + cellH - pad + 0.001;
@@ -255,13 +276,13 @@ async function plan(opts) {
     try { bytes = opts.getBytes ? opts.getBytes(t) : null; } catch (e) { bytes = null; }
     if (!bytes) { skipped.push({ id: t.id, seqNo, seq, name: fileName, reason: "原始文件不在了（可能被移走或删了）" }); continue; }
     const ext = String(t.file.ext || "").toLowerCase();
-    let kind = null, aspect = 0, outBytes = bytes;
+    let kind = null, aspect = 0, outBytes = bytes, cropBox = null;
     try {
       if (ext === "pdf") {
-        const s = await pdfFirstPageSize(bytes);
-        kind = "pdf"; aspect = s.width / s.height;
-        // 解密/损坏的 PDF 到贴图时会失败，这里先试载一次，早报错
-        await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+        // 按 CropBox 算实际票面尺寸（坏文件/加密读不了在这里就抛错，早报错）
+        const box = await pdfFirstPageBox(bytes);
+        kind = "pdf"; aspect = box.width / box.height;
+        if (box.cropped) cropBox = box.crop;
       } else if (ext === "jpg" || ext === "jpeg") {
         const s = jpegSize(bytes); kind = "jpg"; aspect = s.width / s.height;
       } else if (ext === "png") {
@@ -278,7 +299,7 @@ async function plan(opts) {
       ticketId: t.id, seqNo, seq, batch: batchOf(t),
       purpose: (t.fields && t.fields.purpose) || "未填用途",
       amount: IB.money((t.fields && t.fields.amount_total) || 0),
-      aspect, kind, bytes: outBytes, ext
+      aspect, kind, bytes: outBytes, ext, cropBox
     });
   }
   if (!items.length) return { ok: false, error: "这个批次的票都缺原始文件，没有能拼版的票", items: [], skipped };
@@ -304,7 +325,8 @@ async function stamp(framePdfs, layout) {
     const draw = { x: it.x * MM2PT, y: ph - (it.y + it.h) * MM2PT, width: it.w * MM2PT, height: it.h * MM2PT };
     if (it.kind === "pdf") {
       const src = await PDFDocument.load(it.bytes, { ignoreEncryption: true, updateMetadata: false });
-      const [emb] = await out.embedPdf(src, [0]);
+      // 有 CropBox 的票：按 CropBox 裁出票面本体再贴（不然整张 A4 缩进格子，票面只剩一小块）
+      const emb = await out.embedPage(src.getPage(0), it.cropBox || undefined);
       page.drawPage(emb, draw);
     } else if (it.kind === "jpg") {
       const img = await out.embedJpg(it.bytes);
@@ -356,6 +378,6 @@ async function impose(opts) {
 
 module.exports = {
   MM2PT, batchOf, seqLabel, buckets, selectBatch,
-  pdfFirstPageSize, jpegSize, pngSize, bmpInfo, bmpToPng, encodePng,
+  pdfFirstPageSize, pdfFirstPageBox, jpegSize, pngSize, bmpInfo, bmpToPng, encodePng,
   computeLayout, plan, stamp, impose
 };

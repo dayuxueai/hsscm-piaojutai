@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.2.0",
-    "title": "v0.2 客户端六大功能一次到位：配置向导、票据箱、打印管家、账本、对账、报表",
+    "version": "0.2.1",
+    "title": "v0.2.1 打印管家定版：票面 122mm、默认页边距 4.1mm 对称安全线，打印只用「实际大小 / 100%」",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },
