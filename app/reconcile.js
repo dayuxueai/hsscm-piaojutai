@@ -120,11 +120,26 @@ function nameMatch(a, b) {
 }
 
 /* ------------------------------ 持久化 ------------------------------ */
+function emptyWatch() {
+  return { dirs: [], auto: false, ignored: [] };
+}
+function normalizeWatch(w) {
+  const o = emptyWatch();
+  if (w && typeof w === "object") {
+    if (Array.isArray(w.dirs)) {
+      o.dirs = w.dirs.filter((d) => typeof d === "string" && d.trim()).map((d) => d.trim()).slice(0, 20);
+      o.dirs = Array.from(new Set(o.dirs));
+    }
+    o.auto = !!w.auto;
+    if (Array.isArray(w.ignored)) o.ignored = w.ignored.filter((x) => typeof x === "string" && x).slice(-300);
+  }
+  return o;
+}
 function emptyState() {
   return {
     version: VERSION,
     updated_at: "",
-    company: { latest: null, batches: [], txs: [], manuals: [] },
+    company: { latest: null, batches: [], txs: [], manuals: [], watch: emptyWatch() },
     personal: { trips: [] }
   };
 }
@@ -136,6 +151,7 @@ function normalizeState(raw) {
   s.company.batches = Array.isArray(c.batches) ? c.batches : [];
   s.company.txs = Array.isArray(c.txs) ? c.txs : [];
   s.company.manuals = Array.isArray(c.manuals) ? c.manuals : [];
+  s.company.watch = normalizeWatch(c.watch);
   s.personal.trips = Array.isArray(p.trips) ? p.trips : [];
   s.updated_at = String(raw.updated_at || "");
   return s;
@@ -164,6 +180,92 @@ function saveState(dir, state) {
     try { fs.unlinkSync(tmp); } catch (er) {}
     return { ok: false, error: "对账数据写不进去：" + (e.message || e) };
   }
+}
+
+/* ------------------------------ 绑定网银导出目录（R44） ------------------------------ */
+// 允许绑定浏览器下载目录 / 网银默认导出目录（可多目录）：只认名字里带「流水|明细|回单」的 xlsx / csv / txt（可导入）
+// 与 pdf（回单，只能提示、不能当流水导入）。已导入过的（指纹在批次里）或已忽略的（指纹在 ignored 里）不再提示。
+const WATCH_NAME_RE = /(流水|明细|回单)/;
+const WATCH_IMPORT_EXTS = [".xlsx", ".csv", ".txt"];
+const WATCH_MAX_BYTES = 40 * 1024 * 1024;
+
+function scanWatchDirs(state, opts) {
+  const o = opts || {};
+  const w = normalizeWatch(state && state.company ? state.company.watch : null);
+  const known = new Set(((state && state.company && state.company.batches) || []).map((b) => b.fingerprint));
+  const ignored = new Set(w.ignored);
+  const found = [], errors = [];
+  const seen = new Set();
+  for (const dir of w.dirs) {
+    let names;
+    try { names = fs.readdirSync(dir); }
+    catch (e) { errors.push({ dir, message: "目录读不到（可能被移走或没有权限）" }); continue; }
+    for (const name of names) {
+      if (!WATCH_NAME_RE.test(name)) continue;
+      const ext = path.extname(name).toLowerCase();
+      const isPdf = ext === ".pdf";
+      if (!isPdf && WATCH_IMPORT_EXTS.indexOf(ext) < 0) continue;
+      const full = path.join(dir, name);
+      let st;
+      try { st = fs.statSync(full); } catch (e) { continue; }
+      if (!st.isFile()) continue;
+      if (seen.has(full)) continue;
+      let fp;
+      if (isPdf) {
+        fp = "pdf:" + st.size + ":" + Math.round(st.mtimeMs || 0);
+      } else {
+        if (st.size > WATCH_MAX_BYTES) { errors.push({ dir, name, message: "超过 40MB，未读取（请按月拆分后再导）" }); continue; }
+        try { fp = statementFingerprint(fs.readFileSync(full)); }
+        catch (e) { errors.push({ dir, name, message: "文件读不了（可能正被别的程序占用）" }); continue; }
+      }
+      if (known.has(fp) || ignored.has(fp)) continue;
+      seen.add(full);
+      found.push({
+        path: full, dir, name, ext, size: st.size,
+        mtime: st.mtime ? st.mtime.toISOString() : "",
+        fingerprint: fp, fp8: fp.slice(0, 8), importable: !isPdf
+      });
+    }
+  }
+  found.sort((a, b) => String(b.mtime).localeCompare(String(a.mtime)) || a.name.localeCompare(b.name));
+  return { found, errors };
+}
+
+function watchAdd(state, dir) {
+  const d = String(dir || "").trim();
+  if (!d) return { ok: false, error: "没选到目录" };
+  if (!path.isAbsolute(d)) return { ok: false, error: "请选择目录的完整路径" };
+  try { if (!fs.statSync(d).isDirectory()) return { ok: false, error: "这不是一个文件夹" }; }
+  catch (e) { return { ok: false, error: "目录不存在或读不到" }; }
+  const w = normalizeWatch(state.company.watch);
+  if (w.dirs.indexOf(d) < 0) {
+    if (w.dirs.length >= 20) return { ok: false, error: "最多绑定 20 个目录" };
+    w.dirs.push(d);
+  }
+  state.company.watch = w;
+  return { ok: true, watch: w };
+}
+function watchRemove(state, dir) {
+  const d = String(dir || "").trim();
+  const w = normalizeWatch(state.company.watch);
+  w.dirs = w.dirs.filter((x) => x !== d);
+  state.company.watch = w;
+  return { ok: true, watch: w };
+}
+function watchIgnore(state, fp) {
+  const f = String(fp || "").trim();
+  if (!f) return { ok: false, error: "缺少文件指纹" };
+  const w = normalizeWatch(state.company.watch);
+  if (w.ignored.indexOf(f) < 0) w.ignored.push(f);
+  if (w.ignored.length > 300) w.ignored = w.ignored.slice(-300);
+  state.company.watch = w;
+  return { ok: true, watch: w };
+}
+function watchSetAuto(state, on) {
+  const w = normalizeWatch(state.company.watch);
+  w.auto = !!on;
+  state.company.watch = w;
+  return { ok: true, watch: w };
 }
 
 /* ------------------------------ 流水解析（xlsx / csv） ------------------------------ */
@@ -313,6 +415,62 @@ function scoreMatch(tx, m) {
   return ns * 100 - window;
 }
 
+/** 金额不符的候选流水（R47）：方向相同、对方核心名对得上、日期在窗口内，但金额不同 → 进「差异待核」，不改数不转正 */
+function varianceScore(tx, m) {
+  if (tx.direction !== (m.kind === "unreceived" ? "in" : "out")) return -1;
+  if (Number(tx.amount) === Number(m.amount)) return -1;
+  const ns = nameMatch(tx.counterparty || tx.summary, m.counterparty);
+  if (ns <= 0) return -1;
+  const dExp = isDate(m.expected_date) ? Math.abs(calDays(tx.date, m.expected_date)) : 999;
+  const dOcc = isDate(m.occurred_date) ? Math.abs(calDays(tx.date, m.occurred_date)) : 999;
+  const window = Math.min(dExp, dOcc);
+  if (window > 7) return -1;
+  if (isDate(m.occurred_date) && calDays(m.occurred_date, tx.date) < -3) return -1;
+  return ns * 100 - window;
+}
+
+function varianceOf(m, tx) {
+  const diff = Number(m.amount) - Number(tx.amount);
+  const absd = Math.abs(diff);
+  const small = absd <= 100 || absd * 200 <= Number(m.amount); // |差额| ≤ ¥1 或 ≤ 0.5%
+  const dirLabel = m.kind === "unreceived" ? (diff > 0 ? "少收" : "多收") : (diff > 0 ? "少付" : "多付");
+  return {
+    manual_id: m.id,
+    kind: m.kind,
+    kind_name: m.kind === "unreceived" ? "未收" : "待付",
+    counterparty: m.counterparty,
+    subject: m.subject || "",
+    occurred_date: m.occurred_date || "",
+    expected_date: m.expected_date || "",
+    basis: m.basis || "",
+    manual_amount: Number(m.amount) || 0,
+    tx_key: tx.key,
+    tx_date: tx.date,
+    tx_amount: Number(tx.amount) || 0,
+    tx_counterparty: tx.counterparty || "",
+    tx_summary: tx.summary || "",
+    tx_flow_no: tx.flow_no || "",
+    tx_batch: tx.import_batch || "",
+    diff,
+    abs_diff: absd,
+    direction: dirLabel,
+    small,
+    variance: m.variance && m.variance.saved_at ? m.variance : null
+  };
+}
+
+/** 为一条手填记录找「金额不符」的候选流水；used 里的流水已被别的记录占用 */
+function candidateVariance(state, m, used) {
+  const txs = (state.company && state.company.txs) || [];
+  let best = null, bestScore = -1;
+  for (const tx of txs) {
+    if (used && used.has(tx.key)) continue;
+    const sc = varianceScore(tx, m);
+    if (sc > bestScore) { bestScore = sc; best = tx; }
+  }
+  return best ? varianceOf(m, best) : null;
+}
+
 /** 用全部流水尝试把手填「待佐证」转正（R47）；返回本次转正列表 */
 function confirmPending(state, today) {
   const txs = (state.company && state.company.txs) || [];
@@ -444,7 +602,7 @@ function matchTicketToTx(t, tx) {
   return (ns > 0 ? 100 : 0) + ns * 10 - d;
 }
 
-function companyView(state, tickets, today) {
+function companyView(state, tickets, today, watch) {
   const t = isDate(today) ? today : todayStr();
   const c = state.company || {};
   const latest = c.latest || null;
@@ -452,6 +610,9 @@ function companyView(state, tickets, today) {
   const manuals = c.manuals || [];
   const lag = statementLag(latest, t);
   const usedTx = new Set();
+  const unimported = (watch && Array.isArray(watch.found)) ? watch.found : [];
+  const watchErrors = (watch && Array.isArray(watch.errors)) ? watch.errors : [];
+  const watchCfg = normalizeWatch(c.watch);
 
   // ① 手填转正时占用的流水
   for (const m of manuals) if (m.status === MANUAL_CONFIRMED && m.matched_tx_id) usedTx.add(m.matched_tx_id);
@@ -475,6 +636,14 @@ function companyView(state, tickets, today) {
   }
   const missingTicketTxs = txs.filter((x) => x.direction === "out" && !usedTx.has(x.key));
 
+  // ④ 差异待核（R47）：手填与流水「方向+对方+日期窗口」对得上、但金额不符 → 不改数、不转正，走《往来差异说明单》
+  const variances = [];
+  for (const m of manuals) {
+    if (m.status !== MANUAL_PENDING) continue;
+    const v = candidateVariance(state, m, usedTx);
+    if (v) variances.push(v);
+  }
+
   // ③ 两列分离（R43）：已由流水确认 / 手工填报·待佐证
   const confirmed = manuals.filter((m) => m.status === MANUAL_CONFIRMED);
   const pending = manuals.filter((m) => m.status === MANUAL_PENDING);
@@ -490,6 +659,22 @@ function companyView(state, tickets, today) {
   if (yellows.length) alerts.push({ code: "R45", level: "yellow", text: yellows.length + " 条手填记录已到期仍无流水佐证 · 去更新流水 / 去补佐证" });
   if (reds.length) alerts.push({ code: "R46", level: "red", text: reds.length + " 条手填超期未佐证，请尽快补最新流水" });
   if (!latest) alerts.push({ code: "R39", level: "gray", text: "还没有流水佐证，手填内容全部是「待佐证」" });
+  if (unimported.length) {
+    alerts.push({
+      code: "R44", level: "yellow",
+      text: "检测到 " + unimported.length + " 个未导入的新流水文件（" + unimported.slice(0, 3).map((f) => f.name).join("、") +
+        (unimported.length > 3 ? " 等" : "") + "），仍按旧流水出报表 · 点「导入」或「忽略」"
+    });
+  }
+  watchErrors.forEach((e) => {
+    alerts.push({ code: "R44", level: "gray", text: "绑定的网银导出目录读不到：" + e.dir + "（" + e.message + "）" });
+  });
+  if (variances.length) {
+    alerts.push({
+      code: "R47", level: "yellow",
+      text: variances.length + " 条手填与流水金额不符，进「差异待核」：不改数、不转正，填差异类型/原因后出《往来差异说明单》"
+    });
+  }
 
   const rows = manuals.map((m) => Object.assign({}, m, {
     kind_name: m.kind === "unreceived" ? "未收" : "待付",
@@ -523,7 +708,13 @@ function companyView(state, tickets, today) {
         red: reds.length,
         confirmed_count: confirmed.length,
         confirmed_amount: sumAmount(confirmed)
-      }
+      },
+      watch: { dirs: watchCfg.dirs.slice(), auto: watchCfg.auto },
+      unimported: unimported.map((f) => ({
+        path: f.path, name: f.name, ext: f.ext, size: f.size, mtime: f.mtime,
+        fingerprint: f.fingerprint, fp8: f.fp8 || String(f.fingerprint || "").slice(0, 8), importable: !!f.importable
+      })),
+      watch_errors: watchErrors.map((e) => ({ dir: e.dir, message: e.message }))
     },
     alerts,
     totals: {
@@ -540,6 +731,8 @@ function companyView(state, tickets, today) {
     rows,
     confirmed,
     pending,
+    variances,
+    unimported: unimported.slice(),
     paidTickets,
     unpaidTickets,
     missingTicketTxs,
@@ -663,6 +856,121 @@ function personalView(state, tickets, today) {
   };
 }
 
+/* ------------------------------ 差异待核与《往来差异说明单》（R47） ------------------------------ */
+const VARIANCE_TYPES = ["取整", "抹零", "优惠", "少打", "多打", "其他"];
+
+function isSmallDiff(diff, manualAmount) {
+  const a = Math.abs(Number(diff) || 0);
+  return a <= 100 || a * 200 <= (Number(manualAmount) || 0);
+}
+
+/** 登记差异类型/原因/依据单号（只写在这条手填记录上，不改金额、不改状态） */
+function saveVariance(state, payload) {
+  const p = payload || {};
+  const manuals = (state.company && state.company.manuals) || [];
+  const m = manuals.find((x) => x.id === p.manual_id);
+  if (!m) return { ok: false, error: "找不到这条手填记录，请刷新后重试" };
+  if (m.status !== MANUAL_PENDING) return { ok: false, error: "这条记录已由流水确认，不需要差异说明" };
+  const type = String(p.type || "").trim();
+  if (VARIANCE_TYPES.indexOf(type) < 0) return { ok: false, error: "差异类型要选：" + VARIANCE_TYPES.join(" / ") };
+  const reason = String(p.reason || "").trim().slice(0, 200);
+  if (!reason) return { ok: false, error: "差异原因要写一句（如 对方按整数抹零 / 银行扣了手续费）" };
+  const txs = (state.company && state.company.txs) || [];
+  const tx = txs.find((x) => x.key === String(p.tx_key || ""));
+  if (!tx) return { ok: false, error: "对应的流水找不到了，请刷新后重试" };
+  if (varianceScore(tx, m) < 0) return { ok: false, error: "这笔流水和这条手填的金额/方向/对方/日期对不上，不能作为差异依据" };
+  const diff = Number(m.amount) - Number(tx.amount);
+  const small = isSmallDiff(diff, m.amount);
+  m.variance = {
+    tx_key: tx.key, tx_date: tx.date, tx_amount: Number(tx.amount) || 0,
+    tx_counterparty: tx.counterparty || tx.summary || "", tx_flow_no: tx.flow_no || "", tx_batch: tx.import_batch || "",
+    manual_amount: Number(m.amount) || 0, diff, abs_diff: Math.abs(diff),
+    direction: m.kind === "unreceived" ? (diff > 0 ? "少收" : "多收") : (diff > 0 ? "少付" : "多付"),
+    small,
+    type, reason, ref_no: String(p.ref_no || "").trim().slice(0, 60),
+    normal: (type === "取整" || type === "抹零") && small,
+    saved_at: new Date().toISOString(), pdf_path: "", pdf_at: ""
+  };
+  return { ok: true, variance: m.variance };
+}
+
+function buildVarianceRecord(state, manualId, meta) {
+  const o = meta || {};
+  const manuals = (state.company && state.company.manuals) || [];
+  const m = manuals.find((x) => x.id === manualId);
+  if (!m) return { ok: false, error: "找不到这条手填记录" };
+  if (!m.variance || !m.variance.saved_at) return { ok: false, error: "先选差异类型、填原因并保存，再出《往来差异说明单》" };
+  const v = m.variance;
+  const d = o.today && isDate(o.today) ? o.today : todayStr();
+  const month = isDate(v.tx_date) ? v.tx_date.slice(0, 7) : (isDate(m.occurred_date) ? m.occurred_date.slice(0, 7) : d.slice(0, 7));
+  return {
+    ok: true,
+    record: {
+      doc_no: "WY-" + d.replace(/-/g, "") + "-" + String(m.id || "").slice(-4).toUpperCase(),
+      generated_at: o.generatedAt || fmtDate(new Date().toISOString()),
+      manual_id: m.id,
+      kind_name: m.kind === "unreceived" ? "未收（该收的钱）" : "待付（该付的钱）",
+      counterparty: m.counterparty, subject: m.subject || "", basis: m.basis || "",
+      occurred_date: m.occurred_date || "", expected_date: m.expected_date || "",
+      manual_amount: v.manual_amount, tx_amount: v.tx_amount, diff: v.diff, abs_diff: v.abs_diff,
+      direction: v.direction, type: v.type, reason: v.reason, ref_no: v.ref_no || "", normal: !!v.normal,
+      tx_date: v.tx_date, tx_counterparty: v.tx_counterparty || "", tx_flow_no: v.tx_flow_no || "", tx_batch: v.tx_batch || "",
+      manual_at: m.manual_at || "", manual_by: m.manual_by || "",
+      month,
+      fileName: "往来差异说明单_" + month + "_¥" + yuan(v.abs_diff) + ".pdf"
+    }
+  };
+}
+
+function escHtml(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** 《往来差异说明单》A4 竖版 HTML（主进程用隐藏窗口 printToPDF 落 PDF） */
+function varianceDocHtml(r) {
+  const e = escHtml;
+  const row = (k, v, raw) => "<tr><th>" + e(k) + "</th><td>" + (raw ? v : e(v)) + "</td></tr>";
+  return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>往来差异说明单</title><style>" +
+    "@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}" +
+    "body{font-family:\"Microsoft YaHei\",\"微软雅黑\",sans-serif;color:#222;font-size:12.5px;line-height:1.7}" +
+    ".page{width:210mm;min-height:297mm;box-sizing:border-box;padding:18mm 16mm}" +
+    "h1{text-align:center;font-size:22px;letter-spacing:4px;margin:0 0 6px}" +
+    ".sub{text-align:center;color:#666;font-size:11.5px;margin-bottom:14px}" +
+    ".meta{display:flex;justify-content:space-between;font-size:11.5px;color:#444;margin-bottom:8px}" +
+    "table{width:100%;border-collapse:collapse;margin-bottom:10px}" +
+    "th,td{border:1px solid #9aa3ad;padding:6px 8px;text-align:left;vertical-align:top;font-size:12px}" +
+    "th{width:26%;background:#f2f4f6;font-weight:600;color:#333}" +
+    ".diff{font-size:15px;font-weight:700}" +
+    ".note{font-size:11px;color:#666;margin:6px 0 14px}" +
+    ".sign{display:flex;gap:14mm;margin-top:20px}" +
+    ".sign>div{flex:1;border-top:1px solid #9aa3ad;padding-top:6px;font-size:12px}" +
+    ".sign i{display:inline-block;min-width:62mm;border-bottom:1px dotted #888;height:16px}" +
+    ".foot{margin-top:16px;font-size:11px;color:#777;border-top:1px solid #ccc;padding-top:6px}" +
+    "</style></head><body><div class=\"page\">" +
+    "<h1>往来差异说明单</h1>" +
+    "<div class=\"sub\">未收 / 待付手填与银行流水金额不符 · 差异待核（不自动改数、不自动转正）</div>" +
+    "<div class=\"meta\"><span>单据编号：" + e(r.doc_no) + "</span><span>生成时间：" + e(r.generated_at) + "</span></div>" +
+    "<table>" +
+    row("往来方向", r.kind_name) +
+    row("对方名称", r.counterparty) +
+    row("事由 / 科目", r.subject || "—") +
+    row("手填金额（账面）", "¥" + yuan(r.manual_amount) + "（" + (r.manual_by || "本人手填") + " · " + fmtDate(r.manual_at) + "）") +
+    row("流水金额（实收/实付）", "¥" + yuan(r.tx_amount) + "（流水日 " + r.tx_date + " · " + (r.tx_counterparty || "—") + " · 流水号 " + (r.tx_flow_no || "—") + "）") +
+    row("差额", "<span class=\"diff\">" + e(r.direction) + " ¥" + yuan(r.abs_diff) + "</span>（手填 − 流水 = " + e((r.diff < 0 ? "-" : "")) + yuan(Math.abs(r.diff)) + "）", true) +
+    row("差异类型", r.type + (r.normal ? "（属正常差异：|差额| ≤ ¥1 或 ≤ 0.5%，且类型为取整/抹零）" : "")) +
+    row("差异原因", r.reason) +
+    row("依据单号", r.ref_no || "—") +
+    row("发生 / 预计收付日", (r.occurred_date || "—") + " / " + (r.expected_date || "—")) +
+    row("手填依据", r.basis || "—") +
+    "</table>" +
+    "<div class=\"note\">说明：以上差异由「票搭子」按银行流水自动比对发现，系统未改动任何金额、未把这条手填记录改成「已确认」；" +
+    "确认与账务处理以财务审核、签字为准。</div>" +
+    "<div class=\"sign\"><div>经办人签字：<i></i></div><div>财务确认：<i></i></div></div>" +
+    "<div class=\"sign\" style=\"margin-top:14px\"><div>经办日期：<i></i></div><div>财务确认日期：<i></i></div></div>" +
+    "<div class=\"foot\">本说明单由票搭子在本机生成，数据只存在这台电脑上 · 单据编号 " + e(r.doc_no) + "</div>" +
+    "</div></body></html>";
+}
+
 /* ------------------------------ 导出对账表 xlsx ------------------------------ */
 function exportXlsx(view, meta) {
   const m = meta || {};
@@ -683,6 +991,9 @@ function exportXlsx(view, meta) {
   if (lag.level === "red" || lag.level === "yellow") {
     rows.push(["提醒", "R" + (lag.level === "red" ? "42" : "41"), "", "", lag.text, "", ""]);
   }
+  if ((ev.unimported || []).length) {
+    rows.push(["提醒", "R44", "", "", "检测到 " + ev.unimported.length + " 个未导入的新流水文件（" + ev.unimported.slice(0, 3).map((f) => f.name).join("、") + "），本表仍按旧流水出，先导入或忽略", "", ""]);
+  }
   rows.push(["", "", "", "", "", "", ""]);
 
   const t = view.totals || {};
@@ -696,6 +1007,17 @@ function exportXlsx(view, meta) {
     rows.push([r.kind_name, r.counterparty, yuan(r.amount), "待佐证" + (r.alert && r.alert.level === "red" ? " · 超期未佐证" : ""), r.subject || "", r.occurred_date,
       "预计 " + r.expected_date + " · " + (r.alert ? r.alert.text : "") + " · " + (r.basis || "")]);
   }
+  if ((view.variances || []).length) {
+    rows.push(["【差异待核 · 金额不符（R47：不改数、不转正）】", "", "", "", "", "", ""]);
+    for (const v of view.variances) {
+      const note = v.variance && v.variance.saved_at
+        ? ("差异说明已登记：" + v.variance.type + " · " + v.variance.reason + (v.variance.ref_no ? " · 依据 " + v.variance.ref_no : ""))
+        : "差异说明未登记（去对账页选类型/填原因并出《往来差异说明单》）";
+      rows.push([v.kind_name + "差异", v.counterparty, "手填 ¥" + yuan(v.manual_amount) + " / 流水 ¥" + yuan(v.tx_amount),
+        v.direction + " 差 ¥" + yuan(v.abs_diff), v.subject || "", v.tx_date || "",
+        "流水号 " + (v.tx_flow_no || "—") + " · " + note]);
+    }
+  }
   rows.push(["三行小计", "已确认小计", yuan(t.confirmed || 0), "", "手填小计（待佐证 " + (t.pending_count || 0) + " 条）", "", "合计 " + yuan(t.grand || 0)]);
   if (lag.level === "red" || lag.level === "yellow") {
     rows.push(["页脚提醒", lag.text, "", "", "", "", ""]);
@@ -705,10 +1027,12 @@ function exportXlsx(view, meta) {
 }
 
 module.exports = {
-  VERSION, MANUAL_PENDING, MANUAL_CONFIRMED,
+  VERSION, MANUAL_PENDING, MANUAL_CONFIRMED, VARIANCE_TYPES,
   isDate, calDays, addDays, workdaysBetween, todayStr, yuan, parseCents, normDate, nameMatch,
   emptyState, normalizeState, statePath, loadState, saveState,
   csvRows, detectMapping, parseStatementBuffer, statementFingerprint, statementLag, manualAlert,
   confirmPending, addManual, importStatement, companyView,
+  scanWatchDirs, watchAdd, watchRemove, watchIgnore, watchSetAuto,
+  varianceScore, candidateVariance, saveVariance, buildVarianceRecord, varianceDocHtml,
   addTrip, personalView, exportXlsx
 };

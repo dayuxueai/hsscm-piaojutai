@@ -311,9 +311,11 @@
       el.innerHTML = h; return;
     }
 
-    // KPI：全页数字；一人公司滞后黄/红时加「未更新」角标
+    // KPI：全页数字；一人公司滞后黄/红时加「未更新」角标；绑定目录里有未导入新流水时加「新流水未导入」角标（R44）
     var stale = d.space === "company" && d.company && d.company.stale;
-    var badge = stale ? '<span class="rep-badge ' + (d.company.evidence.lag.level === "red" ? "red" : "yellow") + '">未更新</span>' : "";
+    var unimp = d.space === "company" && d.company && d.company.unimported;
+    var badge = (stale ? '<span class="rep-badge ' + (d.company.evidence.lag.level === "red" ? "red" : "yellow") + '">未更新</span>' : "") +
+      (unimp ? '<span class="rep-badge yellow">新流水未导入</span>' : "");
     h += '<div class="rep-kpis">' +
       '<div class="rep-kpi"><span>已入账票据</span><b>' + s.count + " 张</b><small>" +
       (s.override ? "黄票确认 " + s.override + " 张" : "全部绿关自动入账") +

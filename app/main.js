@@ -602,14 +602,66 @@ function registerIpc() {
   });
 
   /* ---------- 对账（v0.2）：一人公司流水佐证 + 手填待佐证；个人报销票据×行程核对 ---------- */
+  // 读票据箱（已入账票据）
+  function inboxTickets() {
+    const inboxR = inbox.loadInbox(profileDir());
+    return inboxR.ok === false ? [] : (inboxR.tickets || []);
+  }
+  // 导入一份流水文件：解析 → 指纹/去重（R40 / 增量）→ 按指纹只读留档副本，原文件不动
+  function importStatementFile(file) {
+    let buf;
+    try { buf = fs.readFileSync(file); } catch (er) { return { ok: false, error: "读不了这个文件：" + (er.message || er) }; }
+    if (buf.length > 40 * 1024 * 1024) return { ok: false, error: "这份流水超过 40MB，请先按月份拆分再导入" };
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const res = reconcile.importStatement(st.state, { buf, fileName: path.basename(file), today: reconcile.todayStr() });
+    if (!res.ok) return res;
+    const fp = res.batch.fingerprint;
+    const ext = path.extname(file).toLowerCase() || ".xlsx";
+    const archiveDir = path.join(profileDir(), "reconcile_files");
+    try {
+      fs.mkdirSync(archiveDir, { recursive: true });
+      const dst = path.join(archiveDir, fp + ext);
+      if (!fs.existsSync(dst)) fs.writeFileSync(dst, buf);
+    } catch (er) {}
+    const saved = reconcile.saveState(profileDir(), st.state);
+    if (!saved.ok) return saved;
+    return { ok: true, state: saved.state, added: res.added, skipped: res.skipped, batch: res.batch, confirmed: res.confirmed };
+  }
+  // 绑定了网银目录且开了「自动导入」（R44）：发现新流水就自动导入，最多一轮 10 个
+  function autoImportWatched() {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false || !st.state.company.watch || !st.state.company.watch.auto) return 0;
+    const scan = reconcile.scanWatchDirs(st.state, {});
+    let n = 0;
+    for (const f of scan.found) {
+      if (!f.importable || n >= 10) continue;
+      const r = importStatementFile(f.path);
+      if (r && r.ok) n++;
+    }
+    return n;
+  }
+  // 一人公司视图（带绑定目录扫描结果，R44 黄条随之出来）
+  function companyNow(state) {
+    const scan = reconcile.scanWatchDirs(state, {});
+    return reconcile.companyView(state, inboxTickets(), reconcile.todayStr(), scan);
+  }
+  function companyReload() {
+    const st = reconcile.loadState(profileDir());
+    return companyNow(st.ok === false ? reconcile.emptyState() : st.state);
+  }
+
   ipcMain.handle("reconcile:get", () => {
+    autoImportWatched();
     const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return { ok: false, errors: r.errors };
     const inboxR = inbox.loadInbox(profileDir());
     const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    const scan = reconcile.scanWatchDirs(r.state, {});
     return {
-      ok: r.ok,
-      errors: r.errors || (inboxR.errors || []),
-      company: reconcile.companyView(r.state, tickets, reconcile.todayStr()),
+      ok: true,
+      errors: inboxR.errors || [],
+      company: reconcile.companyView(r.state, tickets, reconcile.todayStr(), scan),
       personal: reconcile.personalView(r.state, tickets, reconcile.todayStr())
     };
   });
@@ -621,9 +673,7 @@ function registerIpc() {
     if (!add.ok) return add;
     const saved = reconcile.saveState(profileDir(), r.state);
     if (!saved.ok) return saved;
-    const inboxR = inbox.loadInbox(profileDir());
-    return Object.assign({ ok: true, manual: add.manual, confirmed: add.confirmed },
-      { company: reconcile.companyView(saved.state, inboxR.ok === false ? [] : (inboxR.tickets || []), reconcile.todayStr()) });
+    return Object.assign({ ok: true, manual: add.manual, confirmed: add.confirmed }, { company: companyNow(saved.state) });
   });
 
   ipcMain.handle("reconcile:trip", (e, payload) => {
@@ -651,34 +701,15 @@ function registerIpc() {
       if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
       file = r.filePaths[0];
     }
-    let buf;
-    try { buf = fs.readFileSync(file); } catch (er) { return { ok: false, error: "读不了这个文件：" + (er.message || er) }; }
-    if (buf.length > 40 * 1024 * 1024) return { ok: false, error: "这份流水超过 40MB，请先按月份拆分再导入" };
-    const st = reconcile.loadState(profileDir());
-    if (st.ok === false) return st;
-    const res = reconcile.importStatement(st.state, { buf, fileName: path.basename(file), today: reconcile.todayStr() });
+    const res = importStatementFile(file);
     if (!res.ok) return res;
-    // 原流水只读取证：按内容指纹另存一份只读副本，不改动原文件
-    const fp = res.batch.fingerprint;
-    const ext = path.extname(file).toLowerCase() || ".xlsx";
-    const archiveDir = path.join(profileDir(), "reconcile_files");
-    try {
-      fs.mkdirSync(archiveDir, { recursive: true });
-      const dst = path.join(archiveDir, fp + ext);
-      if (!fs.existsSync(dst)) fs.writeFileSync(dst, buf);
-    } catch (er) {}
-    const saved = reconcile.saveState(profileDir(), st.state);
-    if (!saved.ok) return saved;
-    const inboxR = inbox.loadInbox(profileDir());
-    return Object.assign({ ok: true, added: res.added, skipped: res.skipped, batch: res.batch, confirmed: res.confirmed },
-      { company: reconcile.companyView(saved.state, inboxR.ok === false ? [] : (inboxR.tickets || []), reconcile.todayStr()) });
+    return { ok: true, added: res.added, skipped: res.skipped, batch: res.batch, confirmed: res.confirmed, company: companyNow(res.state) };
   });
 
   ipcMain.handle("reconcile:export", async (e, payload) => {
     const st = reconcile.loadState(profileDir());
     if (st.ok === false) return st;
-    const inboxR = inbox.loadInbox(profileDir());
-    const view = reconcile.companyView(st.state, inboxR.ok === false ? [] : (inboxR.tickets || []), reconcile.todayStr());
+    const view = companyNow(st.state);
     if (!view.evidence.canExport) return { ok: false, error: "按 R39：流水佐证条缺项（指纹/最新交易日/导入时间），这份对账表不能导出" };
     const x = reconcile.exportXlsx(view, { spaceName: "一人公司", sheetName: "一人公司对账表" });
     const out = path.join(exportDir(), "对账表_一人公司_" + tsStamp() + ".xlsx");
@@ -690,15 +721,112 @@ function registerIpc() {
     return { ok: true, path: out, opened, size: x.buffer.length };
   });
 
+  /* ---------- R44：绑定网银导出目录 / 发现新流水（导入 / 忽略 / 自动导入） ---------- */
+  ipcMain.handle("reconcile:watch:add", async () => {
+    let dir = process.env.PDZ_TEST_PICK_DIR || ""; // 仅供自动化联调
+    if (!dir) {
+      const opts = { title: "选择网银导出目录 / 浏览器下载目录", properties: ["openDirectory"] };
+      const parent = win || BrowserWindow.getFocusedWindow() || null;
+      const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+      if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+      dir = r.filePaths[0];
+    }
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const add = reconcile.watchAdd(st.state, dir);
+    if (!add.ok) return add;
+    const saved = reconcile.saveState(profileDir(), st.state);
+    if (!saved.ok) return saved;
+    return { ok: true, dir, company: companyNow(saved.state) };
+  });
+
+  ipcMain.handle("reconcile:watch:remove", (e, payload) => {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    reconcile.watchRemove(st.state, payload && payload.dir);
+    const saved = reconcile.saveState(profileDir(), st.state);
+    if (!saved.ok) return saved;
+    return { ok: true, company: companyNow(saved.state) };
+  });
+
+  ipcMain.handle("reconcile:watch:auto", (e, payload) => {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const on = !!(payload && payload.on);
+    reconcile.watchSetAuto(st.state, on);
+    const saved = reconcile.saveState(profileDir(), st.state);
+    if (!saved.ok) return saved;
+    if (on) autoImportWatched();
+    return { ok: true, company: companyReload() };
+  });
+
+  ipcMain.handle("reconcile:watch:import", (e, payload) => {
+    const file = String((payload && payload.path) || "");
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const dirs = (st.state.company.watch && st.state.company.watch.dirs) || [];
+    const inside = dirs.some((d) => {
+      const rel = path.relative(d, file);
+      return !!rel && !rel.startsWith("..") && !path.isAbsolute(rel);
+    });
+    if (!inside) return { ok: false, error: "这个文件不在已绑定的网银导出目录里，已拒绝导入" };
+    const res = importStatementFile(file);
+    if (!res.ok) return res;
+    return { ok: true, added: res.added, skipped: res.skipped, batch: res.batch, confirmed: res.confirmed, company: companyNow(res.state) };
+  });
+
+  ipcMain.handle("reconcile:watch:ignore", (e, payload) => {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const r = reconcile.watchIgnore(st.state, payload && payload.fp);
+    if (!r.ok) return r;
+    const saved = reconcile.saveState(profileDir(), st.state);
+    if (!saved.ok) return saved;
+    return { ok: true, company: companyNow(saved.state) };
+  });
+
+  /* ---------- R47 金额不符：差异登记 +《往来差异说明单》PDF（不改数、不转正） ---------- */
+  ipcMain.handle("reconcile:variance:save", (e, payload) => {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const r = reconcile.saveVariance(st.state, payload);
+    if (!r.ok) return r;
+    const saved = reconcile.saveState(profileDir(), st.state);
+    if (!saved.ok) return saved;
+    return { ok: true, variance: r.variance, company: companyNow(saved.state) };
+  });
+
+  ipcMain.handle("reconcile:variance:pdf", async (e, payload) => {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const manualId = String((payload && payload.manual_id) || "");
+    const rec = reconcile.buildVarianceRecord(st.state, manualId, { today: reconcile.todayStr() });
+    if (!rec.ok) return rec;
+    const pdf = await htmlToPdf(reconcile.varianceDocHtml(rec.record), { landscape: false });
+    if (!pdf.ok) return { ok: false, error: "生成 PDF 失败：" + pdf.error };
+    const out = path.join(exportDir(), rec.record.fileName);
+    try { fs.writeFileSync(out, pdf.buf); } catch (er) { return { ok: false, error: "写入失败：" + String((er && er.message) || er) }; }
+    const m = (st.state.company.manuals || []).find((x) => x.id === manualId);
+    if (m && m.variance) { m.variance.pdf_path = out; m.variance.pdf_at = new Date().toISOString(); }
+    reconcile.saveState(profileDir(), st.state);
+    let opened = false;
+    if ((!payload || payload.open !== false) && !process.env.PDZ_TEST_NO_OPEN) {
+      try { const msg = await shell.openPath(out); opened = !msg; } catch (er) {}
+    }
+    return { ok: true, path: out, opened, size: pdf.buf.length, company: companyReload() };
+  });
+
   /* ---------- 报表（v0.2）：月度汇总 + 费用分类占比；一人公司带流水佐证条，个人报销按报销单/行程/票据汇总 ---------- */
   ipcMain.handle("report:get", (e, payload) => {
     const inboxR = inbox.loadInbox(profileDir());
     if (inboxR.ok === false) return { ok: false, errors: inboxR.errors || [] };
+    autoImportWatched();
     const recR = reconcile.loadState(profileDir());
+    const recState = recR.ok === false ? reconcile.emptyState() : recR.state;
     const space = payload && payload.space === "company" ? "company" : "personal";
     const month = payload && payload.month && payload.month !== "all" ? String(payload.month) : "all";
-    return report.build(inboxR.tickets || [], recR.ok === false ? reconcile.emptyState() : recR.state,
-      { space, month, today: reconcile.todayStr() });
+    return report.build(inboxR.tickets || [], recState,
+      { space, month, today: reconcile.todayStr(), watch: reconcile.scanWatchDirs(recState, {}) });
   });
 
   ipcMain.handle("report:export", async (e, payload) => {
@@ -706,11 +834,13 @@ function registerIpc() {
     if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再导出报表" };
     const inboxR = inbox.loadInbox(profileDir());
     if (inboxR.ok === false) return { ok: false, errors: inboxR.errors || [] };
+    autoImportWatched();
     const recR = reconcile.loadState(profileDir());
+    const recState = recR.ok === false ? reconcile.emptyState() : recR.state;
     const space = payload && payload.space === "company" ? "company" : "personal";
     const month = payload && payload.month && payload.month !== "all" ? String(payload.month) : "all";
-    const data = report.build(inboxR.tickets || [], recR.ok === false ? reconcile.emptyState() : recR.state,
-      { space, month, today: reconcile.todayStr() });
+    const data = report.build(inboxR.tickets || [], recState,
+      { space, month, today: reconcile.todayStr(), watch: reconcile.scanWatchDirs(recState, {}) });
     const hasManual = !!(data.company && data.company.totals && ((data.company.totals.confirmed_count || 0) + (data.company.totals.pending_count || 0)) > 0);
     if (!data.summary.count && !hasManual) {
       return { ok: false, error: "这个范围还没有已入账的票据，也没有未收/待付记录，没有能导出的报表" };
@@ -754,8 +884,9 @@ function tsStamp() {
   return "" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
 }
 
-// 隐藏窗口加载打印页 HTML → printToPDF（A4 横向、零边距、按 CSS 尺寸 297×210mm 出页）
-async function htmlToPdf(html) {
+// 隐藏窗口加载 HTML → printToPDF（默认 A4 横向、零边距、按 CSS 尺寸出页；pageOpts.landscape=false 可出竖版，如《往来差异说明单》）
+async function htmlToPdf(html, pageOpts) {
+  const po = pageOpts || {};
   const file = path.join(app.getPath("temp"), "piaodazi-print-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".html");
   let w = null;
   try {
@@ -768,7 +899,7 @@ async function htmlToPdf(html) {
     });
     await w.loadFile(file);
     const buf = await w.webContents.printToPDF({
-      landscape: true,
+      landscape: po.landscape !== false,
       pageSize: "A4",
       printBackground: true,
       margins: { top: 0, bottom: 0, left: 0, right: 0 },

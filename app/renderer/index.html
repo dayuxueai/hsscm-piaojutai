@@ -255,6 +255,17 @@
   .rcv-tbl td{word-break:normal;overflow-wrap:anywhere}
   .rcv-tbl td b{font-weight:600}
   .rcv-tbl .ibx-badge{display:inline-block;margin-top:2px}
+  .rcv-watch{margin-top:8px;padding-top:8px;border-top:1px dashed #D6DEE6}
+  .rcv-dir{display:inline-block;margin:0 6px 4px 0;padding:1px 4px;border-radius:5px;background:#EEF2F6;font-size:11.5px;word-break:break-all}
+  .rcv-dir .mini-btn{padding:0 6px;font-size:11px;margin-left:4px}
+  .rcv-unimp{margin-top:8px;padding:8px 10px;border-radius:8px;background:#FBF3E0;border:1px solid #EED9A8;color:#8A6A1A;font-size:12px}
+  .rcv-unimp b{display:block;margin-bottom:4px}
+  .rcv-unrow{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .rcv-uname{flex:1;min-width:0;word-break:break-all;color:#3E4652}
+  .rcv-var{margin-top:8px;border:1px solid #EED9A8;border-radius:10px;padding:9px 12px;background:#FFFDF6}
+  .rcv-var .ibx-r1 b{font-size:12.5px}
+  .rcv-var .ibx-r1 .amt{font-weight:600;font-variant-numeric:tabular-nums}
+  .rcv-var .ibx-grid{margin-top:6px}
 
   /* ===== v0.2 报表 ===== */
   .rep-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-top:10px}
@@ -294,7 +305,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.8</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.9</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -513,7 +524,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.8";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.9";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",

@@ -39,6 +39,14 @@ contextBridge.exposeInMainWorld("piaodazi", {
   reconcileTrip: (payload) => ipcRenderer.invoke("reconcile:trip", payload),
   reconcilePick: () => ipcRenderer.invoke("reconcile:pick"),
   reconcileExport: (payload) => ipcRenderer.invoke("reconcile:export", payload),
+  // v0.2 R44 绑定网银导出目录 / 发现新流水 / 差异说明单（R47 金额不符）
+  reconcileWatchAdd: () => ipcRenderer.invoke("reconcile:watch:add"),
+  reconcileWatchRemove: (payload) => ipcRenderer.invoke("reconcile:watch:remove", payload),
+  reconcileWatchAuto: (payload) => ipcRenderer.invoke("reconcile:watch:auto", payload),
+  reconcileWatchImport: (payload) => ipcRenderer.invoke("reconcile:watch:import", payload),
+  reconcileWatchIgnore: (payload) => ipcRenderer.invoke("reconcile:watch:ignore", payload),
+  reconcileVarianceSave: (payload) => ipcRenderer.invoke("reconcile:variance:save", payload),
+  reconcileVariancePdf: (payload) => ipcRenderer.invoke("reconcile:variance:pdf", payload),
   // v0.2 报表（月度汇总 + 费用分类占比）
   reportGet: (payload) => ipcRenderer.invoke("report:get", payload),
   reportExport: (payload) => ipcRenderer.invoke("report:export", payload),

@@ -130,7 +130,7 @@ function build(tickets, recState, opts) {
   };
 
   if (space === "company") {
-    const cv = reconcile.companyView(state, tickets, today);
+    const cv = reconcile.companyView(state, tickets, today, o.watch);
     data.company = {
       evidence: {
         latest: cv.evidence.latest,
@@ -145,7 +145,10 @@ function build(tickets, recState, opts) {
       paidCount: (cv.paidTickets || []).length,
       unpaidCount: (cv.unpaidTickets || []).length,
       missingTxCount: (cv.missingTicketTxs || []).length,
-      stale: cv.evidence.lag.level === "yellow" || cv.evidence.lag.level === "red"
+      stale: cv.evidence.lag.level === "yellow" || cv.evidence.lag.level === "red",
+      unimported: (cv.unimported || []).length,
+      unimportedNames: (cv.unimported || []).map((f) => f.name),
+      watch: cv.evidence.watch || { dirs: [], auto: false }
     };
   } else {
     const pv = reconcile.personalView(state, tickets, today);
@@ -212,6 +215,10 @@ function toXlsx(data, meta) {
     (Math.max(s.netMissing, s.taxMissing) ? "；有 " + Math.max(s.netMissing, s.taxMissing) + " 张未填不含税/税额" : "")]);
   if (data.company && data.company.stale) {
     rows.push(["注意", "", "", "", "流水已滞后（" + data.company.evidence.lag.label + "）：未收/待付数字仅供参考，请先更新流水"]);
+  }
+  if (data.company && data.company.unimported) {
+    rows.push(["角标", "", "", "", "有 " + data.company.unimported + " 个未导入的新流水文件（R44）：本次报表仍按旧流水（截至 " +
+      ((data.company.evidence.latest && data.company.evidence.latest.latest_trade_date) || "—") + "）生成，先把新流水导进来"]);
   }
   rows.push(emptyRow());
 

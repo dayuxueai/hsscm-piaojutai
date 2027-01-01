@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.8）
+- `app/`　Electron 桌面应用源码（v0.2.9）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.8.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.9.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -31,17 +31,27 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.8.exe
 - 落地页：<https://dayuxueai.github.io/hsscm-piaojutai/>
 - 公告 feed：<https://dayuxueai.github.io/hsscm-piaojutai/feed.json>
 - 下载（Releases）：<https://github.com/dayuxueai/hsscm-piaojutai/releases/latest>
-- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.8 安装包填好（见下）。
+- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.9 安装包填好（见下）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.8.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.9.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe（旧版本保留）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.8 → v0.2.9（2027-01-01，对账补全：R44 网银目录自动发现 + R47 金额不符差异说明单）
+
+- **R44 绑定网银导出目录**（设计稿 21.5 / 21.7）：对账页可绑定浏览器下载目录 / 网银默认导出目录（可多目录）；扫描名字带「流水 / 明细 / 回单」的 `.xlsx / .csv / .txt`（`.pdf` 回单只提示、不当流水导入）；新文件的 SHA-256 指纹与已导入批次、已忽略指纹比，已导入过的不再提示；发现即黄条「检测到 N 个未导入的新流水文件（xxx）」+ 逐个「导入 / 忽略」+ 可开「自动导入」；`reconcile:get/report:get/report:export` 都会自动扫一遍（开了自动导入就顺手导入）
+- R44 时报表：页面 KPI 加「新流水未导入」黄色角标，导出 xlsx 页眉加 R44 提醒行；对账表导出同
+- **R47 金额不符 → 差异待核**：手填「未收/待付」与流水「方向相同 + 对方核心名互含 + 日期窗口（±7 天、不早于发生日前 3 天）」对得上但金额不同 → 不自动改数、不转正，进「差异待核」黄条；视图中给出候选流水（手填/流水金额、差额、方向：少收/多收/少付/多付）；|差额| ≤ ¥1 或 ≤ 0.5% 标「正常差异」（取整/抹零时留痕不留单）
+- **《往来差异说明单》PDF**：选差异类型（取整/抹零/优惠/少打/多打/其他）+ 填原因 + 依据单号后保存并导出（A4 竖版，隐藏窗口 printToPDF，复用 `htmlToPdf` 加竖版参数）；文件名 `往来差异说明单_<YYYY-MM>_¥<差额>.pdf`，落 `exports/`；单内带单据编号、手填/流水金额与流水号、差额方向、类型、原因、依据单号、经办人签字 / 财务确认栏；保存回写到该条手填记录的 `variance`（`reconcile.json`），金额与状态原样不动
+- 对账表导出 xlsx 加「差异待核」段；IPC 新增 `reconcile:watch:add/remove/auto/import/ignore`、`reconcile:variance:save/pdf`（`PDZ_TEST_PICK_DIR` 联调口），preload 同步
+- 测试：`test_v02_reconcile.js` 27/27（新增 R44 扫描/视图+报表、R47 差异识别/登记/说明单要素 4 项）；`e2e_v02_reconcile.js` 41/41（新增绑定目录→黄条→导入转正→忽略回单、差异待核→登记→导出 PDF→重启仍在 14 项）；旧单测 profile 24、impose 56、store 19、inbox 57、ledger 28、report 20 与 e2e config 33/33、report 31/31 不回归；构建期 R48 扫 21 个产品文件通过
+- v0.2.9 安装包 104.3 MB（109,348,232 B），SHA-256 62b622d90f2db1423483e52bb42d7435f021f2c9d5028939d4cc51ae55a78dbe
 
 ### v0.2.7 → v0.2.8（2027-01-01，票面 115mm 定版）
 
@@ -177,6 +187,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.9` 2027-01-01　对账补全：R44 绑定网银导出目录自动发现新流水（导入/忽略/自动导入，报表加「新流水未导入」角标）；R47 金额不符进「差异待核」不改数不转正，导出《往来差异说明单》PDF
 - `v0.2.8` 2027-01-01　票面 115mm 定版：中线/右·下边距锁死，票面按 1.5:1 往左上扩 15mm（115×76.7、印出约 107.2）、粘贴位 12×15（不印）、左/上留白约 15.8/9.5\n- `v0.2.7` 2027-01-01　票面 105mm 定版（已被 v0.2.8 取代）：中线/右·下边距锁死，票面按 1.5:1 往左上扩 5mm（105×70、印出约 97.9）、粘贴位 22×15（不印）、左/上留白约 25/16\n- `v0.2.6` 2027-01-01　票面 110mm 定版（已被 v0.2.7 取代）：中线/右·下边距锁死，票面按 1.5:1 往左上扩 10mm（110×73.3、印出约 102.5）、粘贴位 17×15（不印）、左/上留白约 20/13
 - `v0.2.5` 2027-01-01　可打印区补偿版：版心缩进 272×182（每格 136×91）、纵向预补偿中心 109.45 → 印出中线回 148.5/105；票面 100mm（印出约 93.2mm）、右/下各留 4.1mm；修掉右列被切与下排掉底栏；校准页按纸面坐标反算
 - `v0.2.4` 2027-01-01　留白版：票面 110mm（左/上留白 34.4 / 27.6mm）、裁切中线 148.5/105 对称不变；4.1mm 安全线、内缩 6.6、校准页 4.6

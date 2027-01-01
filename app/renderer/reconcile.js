@@ -98,7 +98,70 @@
       '<button type="button" class="mini-btn" data-act="rcv-export"' + (st.busy || !ev.canExport ? " disabled" : "") +
       ' title="' + (ev.canExport ? "导出带流水佐证条的对账表" : "R39：缺流水佐证，不能导出") + '">导出对账表</button>' +
       '<span class="ibx-meta" style="margin:0;align-self:center">只认新文件内容：指纹没变会被拒绝（R40），没有「标记已更新」按钮</span></div>';
+    h += watchBlock(cv);
     h += "</div>";
+    return h;
+  }
+
+  /* R44：绑定网银导出目录 → 发现未导入的新流水（导入 / 忽略 / 自动导入） */
+  function watchBlock(cv) {
+    var ev = cv.evidence || {}, w = ev.watch || { dirs: [], auto: false };
+    var un = ev.unimported || [];
+    var dirs = w.dirs || [];
+    var h = '<div class="rcv-watch">' +
+      '<div class="rcv-evrow"><b>网银目录</b><span>' +
+      (dirs.length
+        ? dirs.map(function (d) {
+            return '<span class="rcv-dir">' + esc(d) + ' <button type="button" class="mini-btn" data-act="rcv-watch-rm" data-dir="' + esc(d) + '"' + (st.busy ? " disabled" : "") + ">移除</button></span>";
+          }).join(" ")
+        : "还没绑定（可选：绑定浏览器下载目录或网银默认导出目录，自动发现新的流水文件）") +
+      "</span></div>" +
+      '<div class="ibx-acts"><button type="button" class="mini-btn" data-act="rcv-watch-add"' + (st.busy ? " disabled" : "") + ">绑定网银导出目录</button>" +
+      '<button type="button" class="mini-btn" data-act="rcv-watch-auto" data-on="' + (w.auto ? "0" : "1") + '"' + (st.busy ? " disabled" : "") + ">自动导入：" + (w.auto ? "开" : "关") + "</button>" +
+      '<span class="ibx-meta" style="margin:0;align-self:center">只发现「流水 / 明细 / 回单」命名的 .xlsx / .csv 新文件；指纹已导入过的不会重复提示</span></div>';
+    if (un.length) {
+      h += '<div class="rcv-unimp"><b>检测到 ' + un.length + " 个未导入的新流水文件（R44）— 报表仍按旧流水出，先导入或忽略</b>";
+      un.forEach(function (f) {
+        h += '<div class="rcv-unrow"><span class="rcv-uname">' + esc(f.name) + (f.importable ? "" : "（回单 PDF 不能当流水导入）") + "</span>" +
+          (f.importable ? '<button type="button" class="mini-btn prt-go" data-act="rcv-watch-import" data-path="' + esc(f.path) + '"' + (st.busy ? " disabled" : "") + ">导入</button>" : "") +
+          '<button type="button" class="mini-btn" data-act="rcv-watch-ignore" data-fp="' + esc(f.fingerprint) + '"' + (st.busy ? " disabled" : "") + ">忽略</button></div>";
+      });
+      h += "</div>";
+    }
+    h += "</div>";
+    return h;
+  }
+
+  /* R47 金额不符：差异待核 +《往来差异说明单》 */
+  function varianceHtml(cv) {
+    var vs = cv.variances || [];
+    if (!vs.length) return "";
+    var types = ["取整", "抹零", "优惠", "少打", "多打", "其他"];
+    var h = '<div class="rcv-sub">差异待核 · 手填金额与流水不符（R47：不自动改数、不转正，走差异说明）</div>';
+    vs.forEach(function (v) {
+      var saved = v.variance && v.variance.saved_at;
+      var curType = saved ? v.variance.type : "";
+      var mid = esc(v.manual_id);
+      h += '<div class="rcv-var">' +
+        '<div class="ibx-r1"><b>' + esc(v.counterparty) + "</b>" +
+        '<span class="ibx-badge yellow">' + esc(v.direction) + " ¥" + yuan(v.abs_diff) + "</span>" +
+        '<span class="amt">手填 ¥' + yuan(v.manual_amount) + " · 流水 ¥" + yuan(v.tx_amount) + "</span></div>" +
+        '<div class="ibx-meta">' + esc(v.kind_name) + " · 流水 " + esc(v.tx_date) + " · " + esc(v.tx_counterparty || "—") +
+        " · 流水号 " + esc(v.tx_flow_no || "—") +
+        (v.small ? " · 差额 ≤ ¥1 或 ≤0.5%（属取整/抹零可标正常差异，留痕不留单）" : "") + "</div>" +
+        '<div class="ibx-grid">' +
+        '<div><label for="varType_' + mid + '">差异类型</label><select id="varType_' + mid + '"><option value="">请选择</option>' +
+        types.map(function (t) { return '<option value="' + t + '"' + (t === curType ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></div>" +
+        '<div><label for="varReason_' + mid + '">差异原因</label><input id="varReason_' + mid + '" maxlength="200" value="' + esc(saved ? v.variance.reason : "") + '" placeholder="如 对方按整数抹零 / 银行扣了手续费"></div>' +
+        '<div><label for="varRef_' + mid + '">依据单号</label><input id="varRef_' + mid + '" maxlength="60" value="' + esc(saved ? (v.variance.ref_no || "") : "") + '" placeholder="如 合同号 / 对账单号"></div>' +
+        "</div>" +
+        '<div class="ibx-acts"><button type="button" class="mini-btn prt-go" data-act="rcv-var-pdf" data-mid="' + mid + '" data-tx="' + esc(v.tx_key) + '"' + (st.busy ? " disabled" : "") + ">" +
+        (saved ? "保存并导出《往来差异说明单》PDF" : "导出《往来差异说明单》PDF") + "</button>" +
+        (saved
+          ? '<span class="ibx-meta" style="margin:0;align-self:center">已登记：' + esc(v.variance.type) + " · " + esc(v.variance.reason) + (v.variance.normal ? "（正常差异）" : "") + (v.variance.pdf_at ? " · 已出 PDF" : "") + "</span>"
+          : '<span class="ibx-meta" style="margin:0;align-self:center">先选类型、填原因，再出 PDF；手填金额和状态都不会被改</span>') +
+        "</div></div>";
+    });
     return h;
   }
 
@@ -156,6 +219,7 @@
     h += formHtml();
     h += '<div class="rcv-sub">未收 / 待付明细（已确认与手填待佐证分开列，手填不冒充实账）</div>';
     h += manualTableHtml(cv);
+    h += varianceHtml(cv);
     var t = cv.totals;
     h += '<div class="rcv-foot">已确认小计 <b>¥' + yuan(t.confirmed) + "</b> ｜ 手填小计（待佐证 " + t.pending_count +
       " 条） <b>¥" + yuan(t.pending) + "</b> ｜ 合计 <b>¥" + yuan(t.grand) + "</b></div>";
@@ -304,6 +368,85 @@
     render();
   }
 
+  /* ---------------- R44：绑定目录 / 发现新流水 ---------------- */
+  async function doWatchAdd() {
+    if (st.busy) return;
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileWatchAdd(); } catch (e) { r = { ok: false, error: "绑定目录出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.canceled) st.msg = { kind: "", text: "" };
+    else if (r && r.ok) { st.company = r.company; var n = (r.company.evidence.unimported || []).length; st.msg = { kind: "ok", text: "已绑定网银导出目录：" + r.dir + (n ? "；发现 " + n + " 个未导入的新流水文件。" : "。没发现新的流水文件。") }; }
+    else st.msg = { kind: "err", text: (r && r.error) || "绑定目录失败" };
+    render(); notifyReport();
+  }
+  async function doWatchRemove(dir) {
+    if (st.busy) return;
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileWatchRemove({ dir: dir }); } catch (e) { r = { ok: false, error: "移除目录出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) { st.company = r.company; st.msg = { kind: "ok", text: "已移除网银导出目录。" }; }
+    else st.msg = { kind: "err", text: (r && r.error) || "移除目录失败" };
+    render(); notifyReport();
+  }
+  async function doWatchAuto(on) {
+    if (st.busy) return;
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileWatchAuto({ on: !!on }); } catch (e) { r = { ok: false, error: "设置自动导入出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) { st.company = r.company; st.msg = { kind: "ok", text: on ? "自动导入已开：绑定目录里出现新流水会自动导入。" : "自动导入已关：发现新流水只提示，由你点「导入」。" }; }
+    else st.msg = { kind: "err", text: (r && r.error) || "设置失败" };
+    render(); notifyReport();
+  }
+  async function doWatchImport(path) {
+    if (st.busy) return;
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileWatchImport({ path: path }); } catch (e) { r = { ok: false, error: "导入新流水出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) {
+      var cn = (r.confirmed || []).length;
+      st.company = r.company;
+      st.msg = { kind: "ok", text: "已导入发现的新流水：新增 " + r.added + " 条" + (r.skipped ? "（跳过 " + r.skipped + " 行）" : "") + (cn ? "；" + cn + " 条手填记录匹配成功，自动转为「已确认」。" : "。") };
+    } else st.msg = { kind: "err", text: (r && (r.code ? r.code + "：" + r.error : r.error)) || "导入失败" };
+    render(); notifyReport();
+  }
+  async function doWatchIgnore(fp) {
+    if (st.busy) return;
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileWatchIgnore({ fp: fp }); } catch (e) { r = { ok: false, error: "忽略出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) { st.company = r.company; st.msg = { kind: "", text: "已忽略这个文件（同样内容不会再提示；重新导出内容变了会再提示）。" }; }
+    else st.msg = { kind: "err", text: (r && r.error) || "忽略失败" };
+    render(); notifyReport();
+  }
+
+  /* ---------------- R47 金额不符：差异登记 +《往来差异说明单》PDF ---------------- */
+  async function doVariancePdf(mid, txKey) {
+    if (st.busy) return;
+    var payload = { manual_id: mid, tx_key: txKey, type: val("varType_" + mid), reason: val("varReason_" + mid), ref_no: val("varRef_" + mid) };
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileVarianceSave(payload); } catch (e) { r = { ok: false, error: "差异登记出错：" + ((e && e.message) || e) }; }
+    if (!r || !r.ok) {
+      st.busy = false; st.msg = { kind: "err", text: (r && r.error) || "差异登记失败" }; render(); return;
+    }
+    var p = null;
+    try { p = await H.reconcileVariancePdf({ manual_id: mid }); } catch (e) { p = { ok: false, error: "出 PDF 出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (p && p.ok) {
+      if (p.company) st.company = p.company; else st.company = r.company;
+      st.msg = { kind: "ok", text: "已登记差异并导出《往来差异说明单》： " + p.path + (p.opened ? "（已打开）" : "") };
+    } else {
+      st.company = r.company;
+      st.msg = { kind: "err", text: (p && p.error) || "差异说明单导出失败" };
+    }
+    render(); notifyReport();
+  }
+
   function bind() {
     var el = $("wsReconcile");
     if (!el || el.__pdzBound) return;
@@ -317,6 +460,12 @@
       else if (act === "tr-add") doTrip();
       else if (act === "rcv-pick") doPick();
       else if (act === "rcv-export") doExport();
+      else if (act === "rcv-watch-add") doWatchAdd();
+      else if (act === "rcv-watch-rm") doWatchRemove(btn.getAttribute("data-dir"));
+      else if (act === "rcv-watch-auto") doWatchAuto(btn.getAttribute("data-on") === "1");
+      else if (act === "rcv-watch-import") doWatchImport(btn.getAttribute("data-path"));
+      else if (act === "rcv-watch-ignore") doWatchIgnore(btn.getAttribute("data-fp"));
+      else if (act === "rcv-var-pdf") doVariancePdf(btn.getAttribute("data-mid"), btn.getAttribute("data-tx"));
     });
     el.addEventListener("keydown", function (ev) {
       if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT") {
