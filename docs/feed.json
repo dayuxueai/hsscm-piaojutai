@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.2.1",
-    "title": "v0.2.1 打印管家定版：票面 122mm、默认页边距 4.1mm 对称安全线，打印只用「实际大小 / 100%」",
+    "version": "0.2.2",
+    "title": "v0.2.2 打印安全线加到 8mm：票面 110mm，打印选「原图 / 实际大小 100%」不再报超框",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },

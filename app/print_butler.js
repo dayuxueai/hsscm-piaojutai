@@ -12,11 +12,9 @@
  *
  * 版式口径（2027-01-01 定稿；13:53 大鱼改）：左上 25×15mm 纯留白（只参与防重叠校验，不印），
  * 票面下方不印任何备注/角标——只排版、单纯打印。
- * 2027-01-01 15:25 边距基准改为「WPS 默认页边距」：上3.98/左3.98/右4.02/下2.84 → 取最大 4.02 上取整 4.1mm，
- * 四边统一对称安全线（见 print_html.SAFE_MM）；票面距右/下 4.1mm、格内边距 4.1mm，所有墨迹 ≥4.1mm，
- * 打印时不用改 WPS 页边距（打印方式选「实际大小/100%」），中线 148.5/105 严格对称四等分。
- * 2027-01-01 15:35 大鱼实测定版：默认票面宽 122mm（1.5:1 时切到 122.7mm 上限前留 0.7mm 余量），
- * 票面净距粘贴位底 0.47mm 不重叠；界面统一提醒「用默认边距打印 + 实际大小 100%」。
+ * 2027-01-01 16:35 安全线 8mm（比驱动可打印边界 3.98/3.98/4.02/2.84 多 ~4mm，见 print_html.SAFE_MM）：
+ * 票面距右/下 8mm、格内边距 8mm，所有墨迹 ≥8mm；默认票面宽 110mm（1.5:1 → 110×73.3，
+ * 净距粘贴位底 0.67mm 不重叠）；打印选「实际大小 / 原图 100%」不报超框、不被自动缩到 ~93% 而错位。
  */
 
 const fs = require("fs");
@@ -208,13 +206,13 @@ function computeLayout(print, items) {
   const cellW = page.width / cols, cellH = page.height / rows;
   const pad = Number(pr.cell_padding_mm == null ? PH.SAFE_MM : pr.cell_padding_mm);
   const inv = pr.invoice || {};
-  const baseW = Number(inv.width_mm || 122);
+  const baseW = Number(inv.width_mm || 110);
   const offR = Number(inv.offset_right_mm == null ? PH.SAFE_MM : inv.offset_right_mm);
   const offB = Number(inv.offset_bottom_mm == null ? PH.SAFE_MM : inv.offset_bottom_mm);
   const pb = pr.paste_box || {};
   const corner = pb.corner === "top-right" ? "top-right" : "top-left";
   const bw = Number(pb.width_mm || 0), bh = Number(pb.height_mm || 0);
-  const clearanceMin = 0; // 票面顶边到粘贴位底边的最小空隙：0 = 允许相切（4.1mm 边距下 1.5:1 的票最大约 122.7mm 宽正好贴到 25×15 粘贴位底边；是否提醒由 layoutCheck 的 <2mm warning 负责）
+  const clearanceMin = 0; // 票面顶边到粘贴位底边的最小空隙：0 = 允许相切（8mm 边距下 1.5:1 的票最大 111mm 宽正好贴到 25×15 粘贴位底边；是否提醒由 layoutCheck 的 paste_warn_mm 负责）
   const maxH = cellH - offB - (pad + bh + clearanceMin);
   const maxW = cellW - offR - pad;
 

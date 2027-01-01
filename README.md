@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.1）
+- `app/`　Electron 桌面应用源码（v0.2.2）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.1.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.2.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -31,17 +31,27 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.1.exe
 - 落地页：<https://dayuxueai.github.io/hsscm-piaojutai/>
 - 公告 feed：<https://dayuxueai.github.io/hsscm-piaojutai/feed.json>
 - 下载（Releases）：<https://github.com/dayuxueai/hsscm-piaojutai/releases/latest>
-- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.1 安装包填好（见下）。
+- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.2 安装包填好（见下）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.1.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.2.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe（旧版本保留）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.1 → v0.2.2（2027-01-01，同日二次修正）
+
+实机反馈「按原图就超框了、四份对不齐」后的修正（只动打印安全边距，其余同 v0.2.1）：
+
+- **安全线 4.1mm → 8mm（四边对称）**：4.1mm 只比打印驱动报的可打印边界（3.98/3.98/4.02/2.84mm）多 0.08mm，WPS 一取整就判「超出可打印区域」：选「原图/实际大小」被裁边，选「适合」被缩到约 93% 并平移（实测照片量得左右留白 27/10mm、上下 9/18mm）。8mm 比最大边界多近 4mm、比喷墨机常见 5mm 下边距多 3mm，选「原图 / 实际大小 100%」不再报超框、照原尺寸出
+- **默认票面宽 122 → 110mm**（110×73.3mm；右下锚定、距右/下 8mm；距左上 25×15 粘贴位 0.67mm 不重叠）；裁切虚线/十字收进 10.5mm（臂端正好落在 8mm 线上）、校准页外框 8.4mm 起（280.2×193.2）
+- 容量：8mm 边距 + 25×15 粘贴位下，1.5:1 票最大 111mm 宽；默认模板净距 0.67mm，提醒阈值 `paste_warn_mm` 0.4 → 0.5mm
+- 界面/校准页文案同步为「打印方式选原图 / 实际大小 100%、页边距保持默认不用改」
+- v0.2.2 安装包 104.3 MB，SHA-256 9b72a65bbdeba1c8a0450b895340acf4d67bf1fa3df48cc1f985185ed74f6d5a
 
 ### v0.2.0 → v0.2.1（2027-01-01）
 
@@ -104,6 +114,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.2` 2027-01-01　打印安全线 4.1 → 8mm（原图 100% 不报超框）、默认票面 110mm；裁切/十字收进 10.5mm、校准页 8.4mm
 - `v0.2.1` 2027-01-01　打印管家实测定版：票面 122mm、默认页边距 4.1mm 对称安全线、CropBox 裁票面、票面无角标；打印只用「实际大小 / 100%」
 - `v0.2.0` 2027-01-01　v0.2 六大功能齐：配置向导、票据箱、打印管家、账本、对账、报表；新图标随包生效
 - `v0.1.4` 2027-01-01　账号闭环：验证码激活并设密码、邮箱+密码登录、本机 DPAPI 加密记住登录态 7 天、离线兜底、退出登录；登录后进工作台壳

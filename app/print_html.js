@@ -4,10 +4,10 @@
  * 打印页 HTML 生成（纯字符串，不依赖 Electron）：由主进程用隐藏窗口 + printToPDF 出 PDF。
  * 版式口径（设计稿 13.2/13.3 + 2027-01-01 定稿 / 15:25 边距改为「WPS 默认页边距」基准）：
  *   A4 横向 297×210、2×2 四等分（中线 148.5 / 105，四格 148.5×105 完全等大）；
- *   票面宽 122mm（1.5:1 等比 ≈81.3mm 高，2027-01-01 15:35 实测定版）锚右下（距右/下 4.1mm），不缩小；
+ *   票面宽 110mm（1.5:1 等比 ≈73.3mm 高，2027-01-01 16:35 改：四边留 8mm 安全线，票面随之收到 110mm）锚右下（距右/下 8mm），不缩小；
  *   左上角留 25×15mm 空白当粘贴位 —— 打印时什么都不印（不印框、不印字）；
  *   票面下方不印任何备注/角标（大鱼 2027-01-01 13:53 定：只排版、单纯打印）；
- *   中间裁切虚线 + 端点/交点十字，全部收在四边 4.1mm 安全线以内（见 SAFE_MM / WPS_DEFAULT_MARGINS）。
+ *   中间裁切虚线 + 端点/交点十字，全部收在四边 8mm 安全线以内（见 SAFE_MM / WPS_DEFAULT_MARGINS）。
  */
 
 const BASE_CSS = `
@@ -42,15 +42,17 @@ function cross(x, y) {
 /**
  * 版面安全边距基准 = WPS 打印对话框「页边距设置」的默认值（2027-01-01 13:37 大鱼截图实测）：
  *   上 3.98 / 左 3.98 / 右 4.02 / 下 2.84 mm —— 这是打印机驱动报给 WPS 的可打印区边界。
- * 做法：取四值里最大的 4.02mm，向上取整到 0.1mm → 4.1mm，作为四边统一的对称安全线；
- *   整页所有墨迹（裁切虚线、十字、票面、校准页外框）都落在距纸边 ≥ 4.1mm 内：
- *     · 比 WPS 默认任何一侧都大（右 4.02 最紧，余 0.08；下 2.84 余 1.26）→ 不改页边距也不越界；
+ * 2027-01-01 16:35 定：安全线 = 8mm（比边界最大值 4.02 多近 4mm、比喷墨机常见 5mm 下边距多 3mm）；
+ *   整页所有墨迹（裁切虚线、十字、票面、校准页外框）都落在距纸边 ≥ 8mm 内：
+ *     · 打印方式选「实际大小 / 原图 100%」时不会再报「超出可打印区域」、也不会被自动缩小/平移；
  *     · 四边等值 → 四格 2×2 以纸中线 148.5 / 105 严格对称，上下、左右都能沿中线裁开，四份等大。
- * 打印时 WPS 的「打印方式」必须选「实际大小 / 100%」（选「适合」会被驱动等比缩到可打印区，
- * 中线会随之下移 ~0.6mm）。
+ * （4.1mm 那版权衡过：只比边界多 0.08mm，实机一取整就判超框，反而被缩放错位，已弃用。）
  */
 const WPS_DEFAULT_MARGINS = { top: 3.98, left: 3.98, right: 4.02, bottom: 2.84 };
-const SAFE_MM = 4.1;
+// 2027-01-01 16:35 大鱼实机反馈「按原图就超框了」：4.1mm 只比驱动报的可打印边界（最大 4.02）多 0.08mm，
+// 打印软件一四舍五入就判「超出可打印区域」→ 要么裁边、要么自动缩到 ~93% 并平移（四份就对不齐了）。
+// 改成 8mm：比 4.02 的边界多留近 4mm，也比常见喷墨下边距 5mm 多 3mm —— 「实际大小 / 原图 100%」不再报超框、不再被缩。
+const SAFE_MM = 8;
 const CROSS_ARM = 2.5; // 与 BASE_CSS 的 .cross-h/.cross-v 半臂一致（5mm 长 / 2）
 
 /* ---------------- 示例票据（仅版式示意用，非真实票据） ---------------- */
@@ -115,7 +117,7 @@ function gridChrome(pr) {
   const cellW = page.width / cols, cellH = page.height / rows;
   const cutW = Number((pr.cut_line && pr.cut_line.width_mm) || 0.2);
   const marks = !pr.cut_line || pr.cut_line.corner_marks !== false;
-  // 裁切虚线两端内缩到「安全线 + 十字半臂」：十字中心落在 6.6mm、臂端正好落在 4.1mm 安全线上
+  // 裁切虚线两端内缩到「安全线 + 十字半臂」：十字中心落在 10.5mm、臂端正好落在 8mm 安全线上
   const inset = SAFE_MM + CROSS_ARM;
   const parts = [];
   for (let c = 1; c < cols; c++) {
@@ -161,7 +163,7 @@ function buildSampleHtml(print) {
   const cols = g.cols, rows = g.rows;
   const pad = Number(pr.cell_padding_mm == null ? SAFE_MM : pr.cell_padding_mm);
   const inv = pr.invoice || {};
-  const invW = Number(inv.width_mm || 122);
+  const invW = Number(inv.width_mm || 110);
   const invH = invW / Number(inv.aspect || 1.5);
   const offR = Number(inv.offset_right_mm == null ? SAFE_MM : inv.offset_right_mm);
   const offB = Number(inv.offset_bottom_mm == null ? SAFE_MM : inv.offset_bottom_mm);
@@ -190,22 +192,22 @@ function buildSampleHtml(print) {
 }
 
 /**
- * 试印校准页：100×50mm 标尺格 + 票面参考框（默认 122×81.3mm）+ 四角对位标记 + 外框。
+ * 试印校准页：100×50mm 标尺格 + 票面参考框（默认 110×73.3mm）+ 四角对位标记 + 外框。
  * 用尺量标尺格的实际宽高，再决定要不要调缩放/偏移（设计稿 13.4）。
  */
 function buildCalibrationHtml(print) {
   const pr = print || {};
   const inv = pr.invoice || {};
-  const invW = Number(inv.width_mm || 122);
+  const invW = Number(inv.width_mm || 110);
   const invH = invW / Number(inv.aspect || 1.5);
   const parts = [];
 
-  // 外框：距页边 4.6mm 对称（border-box，线宽 0.25 → 外沿 4.6mm，在 4.1mm 安全线内）
-  const FR = 4.6, FW = 297 - FR * 2, FH = 210 - FR * 2;
+  // 外框：距页边 8.4mm 对称（border-box，线宽 0.25 → 外沿 8.4mm，在 8mm 安全线内）
+  const FR = SAFE_MM + 0.4, FW = 297 - FR * 2, FH = 210 - FR * 2;
   parts.push(`<div class="abs" style="left:${FR}mm;top:${FR}mm;width:${FW}mm;height:${FH}mm;border:0.25mm solid #444"></div>`);
 
-  // 对位十字：四角 + 四边中点 + 中心（中心落在 6.6mm = 4.1 安全线 + 半臂 2.5，臂端正好落在安全线上）
-  const CM = SAFE_MM + CROSS_ARM; // 6.6
+  // 对位十字：四角 + 四边中点 + 中心（中心落在 10.5mm = 8 安全线 + 半臂 2.5，臂端正好落在安全线上）
+  const CM = SAFE_MM + CROSS_ARM; // 10.5
   for (const x of [CM, 148.5, 297 - CM]) for (const y of [CM, 105, 210 - CM]) parts.push(cross(x, y));
 
   // 标尺格：左边 30mm、上边 42mm，100×50mm
@@ -227,9 +229,9 @@ function buildCalibrationHtml(print) {
     if (long) parts.push(`<div class="abs" style="left:${RX - 4.2}mm;top:${RY + y}mm;font-size:6.5pt;color:#222;transform:translate(-100%,-50%)">${y}</div>`);
   }
   parts.push(`<div class="abs" style="left:${RX}mm;top:${RY + RH + 2.2}mm;font-size:8pt;color:#111"><b>标尺格 100 × 50 mm</b>　（格内细线每格 10mm；请用尺量外框实际宽、高）</div>`);
-  parts.push(`<div class="abs" style="left:${RX}mm;top:${RY + RH + 7}mm;font-size:7.5pt;color:#444;line-height:1.6">打印设置：WPS「打印方式」选「实际大小 / 100%」；「页边距」保持默认不用改（本页版心已按打印机默认边距 4.1mm 适配，居中对称）。</div>`);
+  parts.push(`<div class="abs" style="left:${RX}mm;top:${RY + RH + 7}mm;font-size:7.5pt;color:#444;line-height:1.6">打印设置：WPS「打印方式」选「实际大小 / 原图 100%」；「页边距」保持默认不用改（版心四边留 8mm，比打印机默认页边距 3.98/4.02/2.84 都大，不会报超框、不会被缩）。</div>`);
 
-  // 票面参考框：invW × invH（默认 122×81.3mm，右边）
+  // 票面参考框：invW × invH（默认 110×73.3mm，右边）
   const IX = 150, IY = 42;
   parts.push(`<div class="abs" style="left:${IX}mm;top:${IY}mm;width:${invW}mm;height:${num(invH)}mm;border:0.3mm dashed #1f4e79"></div>`);
   parts.push(`<div class="abs" style="left:${IX + 2}mm;top:${IY + 2}mm;font-size:8pt;color:#1f4e79"><b>票面参考框 ${invW} × ${num(invH)} mm</b>（宽 : 高 ≈ 1.5 : 1）</div>`);
@@ -244,7 +246,7 @@ function buildCalibrationHtml(print) {
   const noteTop = 132;
   parts.push(`<div class="abs" style="left:30mm;top:${noteTop}mm;width:237mm;font-size:9pt;line-height:2;color:#1a1a1a">` +
     lines.map((s, i) => `<div>${i + 1}. ${s.replace(/^第 \d 步：/, "")}</div>`).join("") +
-    `<div style="margin-top:2mm;font-size:8pt;color:#666">票搭子 · 试印校准页 · A4 横向 297×210mm · 每格 148.5×105mm · 格内边距 ${Number(pr.cell_padding_mm == null ? SAFE_MM : pr.cell_padding_mm)}mm · 安全线 ${SAFE_MM}mm（WPS 默认页边距 3.98/3.98/4.02/2.84 取最大上取整）</div></div>`);
+    `<div style="margin-top:2mm;font-size:8pt;color:#666">票搭子 · 试印校准页 · A4 横向 297×210mm · 每格 148.5×105mm · 格内边距 ${Number(pr.cell_padding_mm == null ? SAFE_MM : pr.cell_padding_mm)}mm · 安全线 ${SAFE_MM}mm（四边对称留白；WPS 默认页边距 3.98/3.98/4.02/2.84 → 取最大再留 4mm 余量，打印不报超框）</div></div>`);
 
   // 左下：已填模板参数
   const g = pr.grid || { cols: 2, rows: 2 };
