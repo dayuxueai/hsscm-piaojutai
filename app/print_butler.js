@@ -20,7 +20,7 @@
  * 2027-01-01 20:00 大鱼实印反馈（右边发票打到「月」就没了、下排掉「开票人」那一栏、横中线偏上约 5mm）：
  * 实测这台 Canon MG2500 在 WPS「横向 + 实际大小 100% + 默认页边距」下，整页被等比缩到 0.9323 且靠上排，
  * 纸右边/下边各 16.7mm 打不到 → 改为「版心缩进 + 预补偿」：四格版心 272×182（每格 136×91）、中心 148.5/109.45，
- * 票面宽 105mm（定版，2027-01-01 20:52）右下锚定，印出来版心 x21.7~275.3 / y20.2~189.9、中线仍在纸中线 148.5/105（详见 print_html.GRID_SPEC）。
+ * 票面宽 115mm（定版，2027-01-01 21:20）右下锚定，印出来版心 x21.7~275.3 / y20.2~189.9、中线仍在纸中线 148.5/105（详见 print_html.GRID_SPEC）。
  */
 
 const fs = require("fs");
@@ -214,14 +214,14 @@ function computeLayout(print, items) {
   const cellW = R.cellW, cellH = R.cellH;
   const pad = Number(pr.cell_padding_mm == null ? PH.SAFE_MM : pr.cell_padding_mm);
   const inv = pr.invoice || {};
-  const baseW = Number(inv.width_mm || 105);
+  const baseW = Number(inv.width_mm || 115);
   const offR = Number(inv.offset_right_mm == null ? PH.SAFE_MM : inv.offset_right_mm);
   const offB = Number(inv.offset_bottom_mm == null ? PH.SAFE_MM : inv.offset_bottom_mm);
   const pb = pr.paste_box || {};
   const corner = pb.corner === "top-right" ? "top-right" : "top-left";
   const bw = Number(pb.width_mm || 0), bh = Number(pb.height_mm || 0);
   // 票面可用范围 = 格内扣掉右下偏移与安全边（4.1）。左上粘贴位只在「横向真的撞上」时才冲突（见下方 inter 校验），
-  // 不再像旧版那样无条件把粘贴位高度从可用高度里扣掉——定版 105mm 票面靠横向错开粘贴位（净距 0.8mm）
+  // 不再像旧版那样无条件把粘贴位高度从可用高度里扣掉——定版 115mm 票面靠横向错开粘贴位（净距 0.8mm）
   const maxH = cellH - offB - pad;
   const maxW = cellW - offR - pad;
 

@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.7</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.8</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -253,7 +253,7 @@
       <div class="feat"><div class="n">02</div><h3>去重靠指纹</h3><p>发票号码是天然主键。重复票进不来，不靠你细心。</p></div>
       <div class="feat"><div class="n">03</div><h3>双向对账</h3><p>与税务端取得的发票清单做差集：税务有账上没有是漏了，账上有税务没有是没开票或错票。</p></div>
       <div class="feat"><div class="n">04</div><h3>未收 / 待付 / 待补票</h3><p>配上银行流水，钱有没有到、该付的有没有付、缺哪张票，一张表说清楚。</p></div>
-      <div class="feat"><div class="n">05</div><h3>打印管家</h3><p>A4 横向四等分，发票右下对齐（票面宽 105mm、印出约 97.9mm，<b>左/上留出约 25 / 16mm 空白</b>好裁剪后粘贴），左上留 22×15mm 粘贴位；版心已按实测可打印区向内缩进并补偿（这台打印机纸的右侧/下侧约 16.7mm 打不到、整页会被缩到约 93.2%），印出来四份仍沿纸中线 148.5 / 105mm 对称、等大。打印时纸张方向选<b>横向</b>、页边距保持默认、「打印方式」选「实际大小 / 100%」，四份沿中线裁开等大。</p></div>
+      <div class="feat"><div class="n">05</div><h3>打印管家</h3><p>A4 横向四等分，发票右下对齐（票面宽 115mm、印出约 107.2mm，<b>左/上留出约 16 / 10mm 空白</b>好裁剪后粘贴），左上留 12×15mm 粘贴位；版心已按实测可打印区向内缩进并补偿（这台打印机纸的右侧/下侧约 16.7mm 打不到、整页会被缩到约 93.2%），印出来四份仍沿纸中线 148.5 / 105mm 对称、等大。打印时纸张方向选<b>横向</b>、页边距保持默认、「打印方式」选「实际大小 / 100%」，四份沿中线裁开等大。</p></div>
       <div class="feat"><div class="n">06</div><h3>两个空间</h3><p>「个人报销」与「一人公司」两套账各记各的，不混账、不互相引用；两个空间均固定名称，配置驱动。</p></div>
     </div>
   </div>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.2.7</h3>
+        <h3>票搭子 v0.2.8</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.7.exe</li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.8.exe</li>
           <li><b>大小</b>　约 104.3 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">55b5a27fd7667de6815ca0705142a5d20a5dc8f63f80688da83a171e54f7b7fb</span></li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">08d54a624fd752fba0b1daf39eb8f6119e527f1250674c4abb79094ebb0e3ec1</span></li>
         </ul>
       </div>
       <div>
@@ -298,6 +298,15 @@
       <p class="sec-p">打开软件时，它会读一次公告文件：有新版就有更新条，没有就显示「已是最新版本」。不用重新下载整个软件。</p>
     </div>
     <div class="log">
+      <div class="log-row">
+        <div class="log-v">v0.2.8<small>2027-01-01</small></div>
+        <ul>
+          <li>定版（不变）：版心 272×182（每格 136×91）、中线 148.5 / 105mm、实测可打印区补偿、四张票右边/下边到边线的 4.1mm 底线距离——全部锁死不动</li>
+          <li>票面按「往左上区域同比例扩展 <b>15mm</b>」：票面宽 100 → <b>115mm</b>（1.5:1 → 115×76.7mm，印出约 107.2mm）；右下锚点不动、只往左上扩，右边距/下边距保持 4.1mm</li>
+          <li>左上留白 31.9×20.2 → 16.9×10.2mm（印出约 15.8 / 9.5mm）；粘贴位随之收窄为 <b>12×15mm</b>（仍纯留白，不印任何东西，距票面 0.8mm）</li>
+          <li>校准页标尺/十字不变，票面参考框同步改为 115×76.7mm；打印设置不变：横向 + 实际大小 / 100% + 默认页边距</li>
+        </ul>
+      </div>
       <div class="log-row">
         <div class="log-v">v0.2.7<small>2027-01-01</small></div>
         <ul>

@@ -90,7 +90,7 @@
     var el = $("wsPrint");
     if (!el) return;
     var h = "";
-    var invW = (st.profile && st.profile.print && st.profile.print.invoice && st.profile.print.invoice.width_mm) || 105;
+    var invW = (st.profile && st.profile.print && st.profile.print.invoice && st.profile.print.invoice.width_mm) || 115;
     h += '<div class="ibx-hd"><b>打印管家</b><span>A4 横向 · 2×2 拼版 · 票面 ' + invW + "mm 宽不缩 · 左上留粘贴位（纯留白）</span></div>";
 
     if (!st.profile) {
@@ -122,7 +122,7 @@
     if (cur) {
       h += '<div class="ibx-meta">这一批：' + esc(cur.spaceName) + " · " + esc(cur.month) + " · 已入账 " + cur.count + " 张、合计 ¥" + yuan(cur.amount) +
         "；能打印 " + cur.printable + " 张" + (cur.missing ? "，" + cur.missing + " 张缺原始文件会跳过" : "") + "。</div>";
-      h += '<div class="ibx-meta">拼出来是：每页 4 格（每格版面 136×91mm，印出来约 126.8×84.8mm），票面锚每格右下、宽 ' + invW + "mm（印出约 " + (Math.round(invW * 0.9323 * 10) / 10) + "mm；放不进的票按比例缩并提示），左上角 22×15mm 留白当粘贴位（纸上不印），票面下方不印任何备注/角标（只排版、单纯打印）。</div>";
+      h += '<div class="ibx-meta">拼出来是：每页 4 格（每格版面 136×91mm，印出来约 126.8×84.8mm），票面锚每格右下、宽 ' + invW + "mm（印出约 " + (Math.round(invW * 0.9323 * 10) / 10) + "mm；放不进的票按比例缩并提示），左上角 12×15mm 留白当粘贴位（纸上不印），票面下方不印任何备注/角标（只排版、单纯打印）。</div>";
       h += '<div class="ibx-meta"><b>打印提醒</b>：WPS 等打印对话框里<b>「纸张方向」选「横向」</b>、「打印方式」选「实际大小 / 100%」；「页边距」保持<b>默认</b>不用改。版面已按这台打印机的实测可打印区补偿过（纸的右侧/下侧约 16.7mm 打不到、整页会被缩到 93.2%），四格仍沿纸中线 148.5 / 105mm 对称，沿虚线裁开四份等大。选「纵向」会被 WPS 转 90° 重排导致贴边；别选「适合纸张 / 缩小以适应」。</div>';
     }
     if (st.msg.text) h += '<p class="ibx-msg ' + esc(st.msg.kind) + '">' + esc(st.msg.text) + "</p>";

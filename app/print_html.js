@@ -5,8 +5,8 @@
  * 版式口径（设计稿 13.2/13.3 + 2027-01-01 定稿 / 15:25 默认页边距基准 / 19:20 留白版 / 20:00 可打印区实测补偿）：
  *   A4 横向 297×210 纸、2×2 四等分；四格版心缩进「一定打得出来」的范围：272×182（每格 136×91），
  *   水平居中 148.5，纵向中心放在 109.45（WPS 实际打印会 ×0.9323 且靠上排，印出来中线正好回到纸中线 105.0）；
- *   票面宽 105mm（1.5:1 等比 =70mm 高，印出来约 97.9mm 宽；2027-01-01 20:52 大鱼实印定版）锚每格右下（距右/下 4.1mm），不缩小；
- *   左上角留 22×15mm 空白当粘贴位 —— 打印时什么都不印（不印框、不印字）；
+ *   票面宽 115mm（1.5:1 等比 =76.667mm 高，印出来约 107.2mm 宽；2027-01-01 21:20 大鱼实印定版）锚每格右下（距右/下 4.1mm），不缩小；
+ *   左上角留 12×15mm 空白当粘贴位 —— 打印时什么都不印（不印框、不印字）；
  *   票面下方不印任何备注/角标（大鱼 2027-01-01 13:53 定：只排版、单纯打印）；
  *   中间裁切虚线 + 端点/交点十字，全部收在版心 4.1mm 安全线以内（见 SAFE_MM / WPS_DEFAULT_MARGINS / GRID_SPEC）。
  */
@@ -71,8 +71,8 @@ const WPS_PRINT_CAL = { scale: 0.9323, top: 2.96, clipRight: 280.28, clipBottom:
  *   272×182，水平中心 148.5，纵向中心 109.45（×0.9323 + 2.96 = 105.0 → 印出来正对纸中线）；
  *   印到纸上后：版心约 x 21.7~275.3、y 20.2~189.9（离打不到的 280.28 / 193.28 还有 3.4mm 余量），
  *   每格实印约 126.8×84.8，四格等大、上下左右仍以纸中线 148.5 / 105 对称。
- *   格子高度 91：扣 4.1 边距后票面可用高 82.8mm ≥ 105÷1.5=70mm，票面不被缩；票面左缘与 22×15 粘贴位横向净距 0.8mm。
- *   2027-01-01 20:52 大鱼实印定版：版心/中线/右·下边距不动，票面 100 → 105mm（往左上同比例扩 5mm）。
+ *   格子高度 91：扣 4.1 边距后票面可用高 82.8mm ≥ 115÷1.5=76.667mm，票面不被缩；票面左缘与 12×15 粘贴位横向净距 0.8mm。
+ *   2027-01-01 21:20 大鱼实印定版：版心/中线/右·下边距不动，票面 100 → 115mm（往左上同比例扩 15mm）。
  */
 const GRID_SPEC = { w: 272, h: 182, cx: 148.5, cy: 109.45 };
 
@@ -192,7 +192,7 @@ function buildSampleHtml(print) {
   const R = gridRect(pr);
   const cols = R.cols, rows = R.rows;
   const inv = pr.invoice || {};
-  const invW = Number(inv.width_mm || 105);
+  const invW = Number(inv.width_mm || 115);
   const invH = invW / Number(inv.aspect || 1.5);
   const offR = Number(inv.offset_right_mm == null ? SAFE_MM : inv.offset_right_mm);
   const offB = Number(inv.offset_bottom_mm == null ? SAFE_MM : inv.offset_bottom_mm);
@@ -230,7 +230,7 @@ function buildSampleHtml(print) {
 function buildCalibrationHtml(print) {
   const pr = print || {};
   const inv = pr.invoice || {};
-  const invW = Number(inv.width_mm || 105);
+  const invW = Number(inv.width_mm || 115);
   const invH = invW / Number(inv.aspect || 1.5);
   const S = WPS_PRINT_CAL.scale, T0 = WPS_PRINT_CAL.top;
   const R = gridRect(pr);
@@ -270,7 +270,7 @@ function buildCalibrationHtml(print) {
   const IX = 152, IY = 48;
   parts.push(`<div class="abs" style="left:${IX}mm;top:${IY}mm;width:${invW}mm;height:${num(invH)}mm;border:0.3mm dashed #1f4e79"></div>`);
   parts.push(`<div class="abs" style="left:${IX + 2}mm;top:${IY + 2}mm;font-size:8pt;color:#1f4e79"><b>票面参考框 ${invW} × ${num(invH)} mm</b>（宽 : 高 ≈ 1.5 : 1）</div>`);
-  parts.push(`<div class="abs" style="left:${IX + 2}mm;top:${IY + 8}mm;width:${invW - 8}mm;font-size:7pt;color:#555;line-height:1.7">拼版时每张票印出来就这个大小（宽 ${invW}mm）<br>锚每格右下角，距格边 4.1mm<br>每格左上角另留 ${Number((pr.paste_box && pr.paste_box.width_mm) || 22)}×${Number((pr.paste_box && pr.paste_box.height_mm) || 15)}mm 空白当粘贴位（不印任何东西）</div>`);
+  parts.push(`<div class="abs" style="left:${IX + 2}mm;top:${IY + 8}mm;width:${invW - 8}mm;font-size:7pt;color:#555;line-height:1.7">拼版时每张票印出来就这个大小（宽 ${invW}mm）<br>锚每格右下角，距格边 4.1mm<br>每格左上角另留 ${Number((pr.paste_box && pr.paste_box.width_mm) || 12)}×${Number((pr.paste_box && pr.paste_box.height_mm) || 15)}mm 空白当粘贴位（不印任何东西）</div>`);
 
   // 底部说明
   const lines = [
@@ -283,7 +283,7 @@ function buildCalibrationHtml(print) {
 
   const g = (pr.grid) || { cols: 2, rows: 2 };
   const pb = pr.paste_box || {};
-  parts.push(`<div class="abs" style="left:${RX}mm;top:164mm;width:104mm;font-size:7.5pt;color:#555;line-height:1.7">当前模板：A4 横向 ${g.cols}×${g.rows} ｜ 版心 ${R.w}×${R.h}（每格 ${num(R.cellW)}×${num(R.cellH)}，印出约 ${num(R.cellW * S)}×${num(R.cellH * S)}）｜ 票面宽 ${invW}mm（印出约 ${num(invW * S)}mm）｜ 粘贴位 左上 ${Number(pb.width_mm || 22)}×${Number(pb.height_mm || 15)}mm（不印） ｜ 裁剪线 ${Number((pr.cut_line && pr.cut_line.width_mm) || 0.2)}mm 虚线</div>`);
+  parts.push(`<div class="abs" style="left:${RX}mm;top:164mm;width:104mm;font-size:7.5pt;color:#555;line-height:1.7">当前模板：A4 横向 ${g.cols}×${g.rows} ｜ 版心 ${R.w}×${R.h}（每格 ${num(R.cellW)}×${num(R.cellH)}，印出约 ${num(R.cellW * S)}×${num(R.cellH * S)}）｜ 票面宽 ${invW}mm（印出约 ${num(invW * S)}mm）｜ 粘贴位 左上 ${Number(pb.width_mm || 12)}×${Number(pb.height_mm || 15)}mm（不印） ｜ 裁剪线 ${Number((pr.cut_line && pr.cut_line.width_mm) || 0.2)}mm 虚线</div>`);
   parts.push(`<div class="abs" style="left:${RX}mm;top:181mm;width:104mm;font-size:6.5pt;color:#888">票搭子 · 试印校准页 ｜ 实测补偿 ×${S}、顶部锚 ${T0}mm、可打印边界 右 ${WPS_PRINT_CAL.clipRight} / 下 ${WPS_PRINT_CAL.clipBottom}mm</div>`);
 
   // 设计坐标（纸面） → PDF 坐标：pdf = (paper - T0) / S（横向围绕 148.5）

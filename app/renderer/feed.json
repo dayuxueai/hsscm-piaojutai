@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.2.7",
-    "title": "v0.2.7 票面 105mm 定版：中线/右·下边距不动，票面按 1.5:1 往左上扩 5mm（105×70，印出约 97.9mm）；粘贴位 22×15（不印）；版心/校准页/补偿同 v0.2.5",
+    "version": "0.2.8",
+    "title": "v0.2.8 票面 115mm 定版：中线/右·下边距不动，票面按 1.5:1 往左上扩 15mm（115×76.7，印出约 107.2mm）；粘贴位 12×15（不印）；版心/校准页/补偿同 v0.2.5",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },
