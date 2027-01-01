@@ -27,8 +27,9 @@ function yuan(cents) {
   return Math.round(n) / 100;
 }
 
-/** 把已入账票据整理成台账行（保持与拼版相同的批次内序号） */
-function allRows(tickets) {
+/** 把已入账票据整理成台账行（保持与拼版相同的批次内序号）；reimbMap = { 票据ID: {period,batch,reimb_no} } 来自行程报销登记（16.1） */
+function allRows(tickets, reimbMap) {
+  const rm = reimbMap || {};
   const booked = (tickets || []).filter((t) => t && t.status === STATUS_BOOKED);
   // 按空间 + 批次分组（复用 print_butler.selectBatch 的排序，保证序号一致）
   const groups = new Map();
@@ -72,7 +73,10 @@ function allRows(tickets) {
         override_note: isOverride && t.override ? (t.override.note || "") : "",
         booked_at: t.booked_at || "",
         has_file: !!(t.file && t.file.sha256),
-        file_name: (t.file && t.file.name) || ""
+        file_name: (t.file && t.file.name) || "",
+        reimb_period: (rm[t.id] && rm[t.id].period) || "",
+        reimb_batch: (rm[t.id] && rm[t.id].batch) || "",
+        reimb_no: (rm[t.id] && rm[t.id].reimb_no) || ""
       });
     });
   }
@@ -110,11 +114,12 @@ function summarize(rows) {
 
 /**
  * 取台账。filter: { space: "personal"|"company"|"all", month: "2026-12"|""|"all" }
+ * reimbMap: 可选，票据ID → { period, batch, reimb_no }（行程报销登记，16.1）
  * 返回 { ok, rows, summary, months:[{month,count,amount}], spaces:[{space,spaceName,count,amount}] }
  */
-function list(tickets, filter) {
+function list(tickets, filter, reimbMap) {
   const f = filter || {};
-  const all = allRows(tickets);
+  const all = allRows(tickets, reimbMap);
   const space = f.space && f.space !== "all" ? f.space : "all";
   const month = f.month && f.month !== "all" ? f.month : "all";
 
@@ -160,6 +165,8 @@ const EXPORT_COLS = [
   { key: "override_note", header: "人工确认原因", width: 24 },
   { key: "booked_at", header: "入账时间", width: 18 },
   { key: "has_file", header: "原件", width: 14 },
+  { key: "reimb_period", header: "报销期间", width: 11 },
+  { key: "reimb_batch", header: "报销批次", width: 16 },
   { key: "id", header: "票据ID", width: 16 }
 ];
 

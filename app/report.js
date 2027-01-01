@@ -155,6 +155,9 @@ function build(tickets, recState, opts) {
     data.personal = {
       counts: pv.counts,
       outsideCount: pv.counts.outside,
+      pool: pv.pool,
+      crossPeriod: pv.cross_period || [],
+      standard: pv.standard || { hotel_night: null, meal_day: null },
       trips: (pv.trips || []).map((t) => ({
         id: t.id,
         start_date: t.start_date,
@@ -166,6 +169,11 @@ function build(tickets, recState, opts) {
         ticket_count: t.ticket_count,
         amount: t.amount,
         level: t.level,
+        occur_month: t.occur_month || "",
+        reimbursed: !!t.reimbursed,
+        reimb_no: t.reimb ? t.reimb.no : "",
+        reimb_period: t.reimb ? t.reimb.period : "",
+        standard_status: t.standard ? t.standard.status : "none",
         issues: (t.issues || []).map((i) => ({ code: i.code, text: i.text }))
       }))
     };
@@ -272,14 +280,21 @@ function toXlsx(data, meta) {
 
   if (data.personal) {
     const p = data.personal, cn = p.counts || {};
+    const pool = p.pool || { count: 0, amount: 0, overdue_count: 0, overdue_amount: 0, items: [] };
     rows.push(emptyRow());
     rows.push(secRow("六、行程核对（个人报销）"));
     rows.push(["行程汇总", "", "", "", "共 " + (cn.trips || 0) + " 段：通过 " + (cn.ok || 0) + " 段 · 有提示 " + (cn.warn || 0) + " 段；区间外票据 " + (cn.outside || 0) + " 张"]);
+    rows.push(["未报销池", pool.count, ledger.yuan(pool.amount || 0), "",
+      "累计未报 " + pool.count + " 笔 · ¥" + ledger.yuan(pool.amount || 0) +
+      (pool.overdue_count ? "（其中跨月未报 " + pool.overdue_count + " 笔 · ¥" + ledger.yuan(pool.overdue_amount || 0) + "）" : "")]);
+    (p.crossPeriod || []).forEach((c) => rows.push([c.code || "跨期提示", "", "", "", c.text || ""]));
     (p.trips || []).forEach((tr) => {
+      const rb = tr.reimbursed ? ("已报 " + tr.reimb_period + " · 单号 " + tr.reimb_no) : "未报销（在未报池）";
+      const std = tr.standard_status === "over" ? " · 差旅标准超标待填理由" : tr.standard_status === "confirmed" ? " · 超标已确认" : "";
       rows.push([
         tr.start_date + (tr.end_date && tr.end_date !== tr.start_date ? " ~ " + tr.end_date : "") + " " + tr.from_city + "→" + tr.to_city,
         tr.ticket_count, ledger.yuan(tr.amount || 0), tr.level === "green" ? "通过" : "有提示",
-        (tr.issues || []).map((i) => i.code + " " + i.text).join("；") || (tr.purpose || "")
+        (tr.issues || []).map((i) => i.code + " " + i.text).join("；").concat((tr.issues || []).length ? "；" : "").concat(rb + std)
       ]);
     });
     if (!(p.trips || []).length) rows.push(["（还没记行程）", 0, "", "", "个人报销没有银行流水，靠票据＋行程核对"]);

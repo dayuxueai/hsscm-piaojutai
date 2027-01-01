@@ -51,6 +51,10 @@ contextBridge.exposeInMainWorld("piaodazi", {
   reconcileTripPaid: (payload) => ipcRenderer.invoke("reconcile:trip:paid", payload),
   reconcileTripVarSave: (payload) => ipcRenderer.invoke("reconcile:trip:variance:save", payload),
   reconcileTripVarPdf: (payload) => ipcRenderer.invoke("reconcile:trip:variance:pdf", payload),
+  reconcileTripReimb: (payload) => ipcRenderer.invoke("reconcile:trip:reimb", payload),
+  reconcileTripReimbUndo: (payload) => ipcRenderer.invoke("reconcile:trip:reimb:undo", payload),
+  reconcileStandardSave: (payload) => ipcRenderer.invoke("reconcile:standard:save", payload),
+  reconcileTripStandardSave: (payload) => ipcRenderer.invoke("reconcile:trip:standard:save", payload),
   // v0.2 报表（月度汇总 + 费用分类占比）
   reportGet: (payload) => ipcRenderer.invoke("report:get", payload),
   reportExport: (payload) => ipcRenderer.invoke("report:export", payload),

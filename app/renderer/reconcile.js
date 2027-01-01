@@ -13,6 +13,7 @@
     space: "",
     company: null,
     personal: null,
+    reimbChoice: null,
     msg: { kind: "", text: "" },
     busy: false
   };
@@ -284,12 +285,123 @@
     return h;
   }
 
+  /* 16.1 未报销池（待报行程包，跨月未报累积）+ 跨期提示 */
+  function poolHtml(pv) {
+    var pool = pv.pool || { count: 0, amount: 0, overdue_count: 0, overdue_amount: 0, items: [], months: [] };
+    var h = '<div class="rcv-pool">' +
+      '<div class="ibx-r1"><b>未报销池：累计未报 ¥' + yuan(pool.amount) + '（' + pool.count + ' 笔）</b>' +
+      (pool.overdue_count
+        ? '<span class="ibx-badge yellow">跨月未报 ' + pool.overdue_count + " 笔 · ¥" + yuan(pool.overdue_amount) + "</span>"
+        : '<span class="ibx-badge green">没有跨月未报</span>') +
+      "</div>";
+    (pool.months || []).forEach(function (m) {
+      h += '<div class="ibx-meta" style="margin:2px 0">按发生月：' + esc(m.month || "未定") + " · " + m.count + " 笔 · ¥" + yuan(m.amount) + "</div>";
+    });
+    (pool.items || []).forEach(function (it) {
+      h += '<div class="ibx-rule ' + (it.overdue ? "yellow" : "") + '"><i>' + esc(it.occur_month || "未定") + "</i>" +
+        esc(it.start_date) + (it.end_date && it.end_date !== it.start_date ? " ~ " + esc(it.end_date) : "") + " " + esc(it.from_city) + "→" + esc(it.to_city) +
+        " · " + it.ticket_count + " 张票 · ¥" + yuan(it.amount) +
+        (it.overdue ? " · 跨月未报 " + it.overdue_months + " 个月" : " · 本月发生") +
+        (it.standard_over ? " · 差旅标准超标待填理由" : "") + "</div>";
+    });
+    if (!(pool.items || []).length) {
+      h += '<div class="ibx-meta">' + ((pv.counts && pv.counts.trips) ? "所有行程都已登记报销，未报池是空的。" : "还没有待报行程包：每加一段出差就进池，登记报销后出池。") + "</div>";
+    }
+    h += "</div>";
+    (pv.cross_period || []).forEach(function (c) {
+      h += '<p class="rcv-alert yellow"><b>' + esc(c.code) + "</b> " + esc(c.text) + "</p>";
+    });
+    return h;
+  }
+
+  /* 16.3 差旅标准（住宿/伙食上限）设置 */
+  function standardFormHtml(pv) {
+    var std = pv.standard || {};
+    var has = std.hotel_night != null || std.meal_day != null;
+    return '<div class="rcv-form rcv-std"><div class="rcv-form-hd">差旅标准（16.3）<small>按公司制度填住宿每晚上限、伙食补助每天上限；超标标黄 + 必填理由，手工确认通过；留空 = 不设</small></div>' +
+      '<div class="ibx-grid">' +
+      '<div><label for="stdHotel">住宿上限（元/晚）</label><input id="stdHotel" inputmode="decimal" value="' + (std.hotel_night != null ? yuan(std.hotel_night) : "") + '" placeholder="如 400；留空不设"></div>' +
+      '<div><label for="stdMeal">伙食补助上限（元/天）</label><input id="stdMeal" inputmode="decimal" value="' + (std.meal_day != null ? yuan(std.meal_day) : "") + '" placeholder="如 30；留空不设"></div>' +
+      "</div>" +
+      '<div class="ibx-acts"><button type="button" class="mini-btn" data-act="std-save"' + (st.busy ? " disabled" : "") + ">保存差旅标准</button>" +
+      '<span class="ibx-meta" style="margin:0;align-self:center">' +
+      (has ? "当前：住宿 " + (std.hotel_night != null ? "¥" + yuan(std.hotel_night) + "/晚" : "不设") + " · 伙食 " + (std.meal_day != null ? "¥" + yuan(std.meal_day) + "/天" : "不设") : "还没设标准（不设就不检查超标）") +
+      "</span></div></div>";
+  }
+
+  /* 16.1 报销登记 + 合并历史未报确认条 */
+  function reimbChoiceHtml() {
+    var c = st.reimbChoice;
+    if (!c) return "";
+    return '<div class="rcv-alert yellow rcv-choice"><b>16.1</b> ' + esc(c.prompt) +
+      ' <button type="button" class="mini-btn prt-go" data-act="tr-reimb-merge"' + (st.busy ? " disabled" : "") + ">一起报</button>" +
+      ' <button type="button" class="mini-btn" data-act="tr-reimb-self"' + (st.busy ? " disabled" : "") + ">只报本次</button>" +
+      '<div class="ibx-meta" style="margin:4px 0 0">一起报：同一张报销单（' + esc(c.reimb_no) + " · 期间 " + esc(c.period) + "），各行程仍按自己的发生月归属（拆行）；只报本次：历史未报继续留在未报池。选择留痕。</div></div>";
+  }
+
+  function tripReimbHtml(tr) {
+    var tid = esc(tr.id);
+    var h = '<div class="rcv-reimb">';
+    if (tr.reimbursed && tr.reimb) {
+      h += '<div class="ibx-meta" style="margin:0 0 4px"><span class="ibx-badge green">已登记报销</span> 单号 ' + esc(tr.reimb.no) +
+        " · 报销期间 " + esc(tr.reimb.period) + " · 提交 " + esc(fmtDate(tr.reimb.submitted_at)) +
+        " · 归属按发生月 " + esc(tr.occur_month || "—") +
+        (tr.reimb.choice === "merge" ? "（合并了 " + tr.reimb.merged_count + " 笔历史未报一起报）" : tr.reimb.choice === "self" ? "（只报本次，" + tr.reimb.history_count + " 笔历史未报仍留在池里）" : "") + "</div>" +
+        '<div class="ibx-acts"><button type="button" class="mini-btn" data-act="tr-reimb-undo" data-tid="' + tid + '"' + (st.busy ? " disabled" : "") + ">撤销报销登记</button></div>";
+    } else {
+      h += '<div class="ibx-meta" style="margin:0 0 6px">报销登记（16.1）：填报销单号 + 报销期间；提交时若检测到更早的未报行程，会让你选「一起报」或「只报本次」。归属按发生月（' + esc(tr.occur_month || "—") + "），不按报销日。</div>" +
+        '<div class="ibx-grid">' +
+        '<div><label for="trRNo_' + tid + '">报销单号</label><input id="trRNo_' + tid + '" maxlength="40" placeholder="如 BX-2027-01-001"></div>' +
+        '<div><label for="trRPeriod_' + tid + '">报销期间</label><input id="trRPeriod_' + tid + '" type="month" value="' + esc(today().slice(0, 7)) + '"></div>' +
+        "</div>" +
+        '<div class="ibx-acts"><button type="button" class="mini-btn" data-act="tr-reimb" data-tid="' + tid + '"' + (st.busy ? " disabled" : "") + ">提交报销登记</button>" +
+        '<span class="ibx-meta" style="margin:0;align-self:center">在未报池里 · 登记后出池</span></div>';
+    }
+    h += "</div>";
+    return h;
+  }
+
+  /* 16.3 超标标黄 + 必填理由 + 手工确认通过 */
+  function tripStandardHtml(tr) {
+    var s = tr.standard;
+    if (!s || !s.configured) return "";
+    var tid = esc(tr.id);
+    var h = '<div class="rcv-var tr-std">';
+    if (!s.over) {
+      h += '<div class="ibx-meta" style="margin:0 0 4px"><span class="ibx-badge green">标准内</span> 住宿上限 ' +
+        (s.hotel_limit != null ? "¥" + yuan(s.hotel_limit) + "/晚" : "不设") + " · 伙食补助 " +
+        (s.meal_day_limit != null ? s.days + " 天 × ¥" + yuan(s.meal_day_limit) + " = ¥" + yuan(s.meal_limit) + "（行程内餐饮票 ¥" + yuan(s.meal_actual) + "）" : "不设") + "</div>";
+    } else {
+      var done = s.status === "confirmed";
+      h += '<div class="ibx-meta" style="margin:0 0 4px"><span class="ibx-badge ' + (done ? "green" : "yellow") + '">' + (done ? "超标已确认" : "超标待填理由") + "</span></div>";
+      (s.items || []).forEach(function (it) {
+        if (it.kind === "hotel") {
+          h += '<div class="ibx-rule yellow"><i>' + esc(it.code || "S01") + "</i>住宿超标：" + esc(it.seller || "住宿票") + " " + esc(it.date) + " ¥" + yuan(it.amount) + " 超上限 ¥" + yuan(it.limit) + "/晚（超 ¥" + yuan(it.over) + "）</div>";
+        } else {
+          h += '<div class="ibx-rule yellow"><i>' + esc(it.code || "S02") + "</i>伙食补助超标：" + it.days + " 天 × ¥" + yuan(it.per_day) + " = ¥" + yuan(it.limit) + "，行程内餐饮票 ¥" + yuan(it.actual) + "（超 ¥" + yuan(it.over) + "）</div>";
+        }
+      });
+      if (done) {
+        h += '<div class="ibx-meta" style="margin-top:4px">已手工确认通过 · 理由：' + esc(s.reason) + " · " + esc(fmtDate(s.confirmed_at)) + "</div>";
+      } else {
+        h += '<div class="ibx-grid"><div class="full"><label for="trStdReason_' + tid + '">超标理由（必填）</label><input id="trStdReason_' + tid + '" maxlength="200" value="' + esc(s.reason || "") + '" placeholder="如 宜昌考试季酒店涨价 / 客户临时改行程"></div></div>' +
+          '<div class="ibx-acts"><button type="button" class="mini-btn prt-go" data-act="tr-std-save" data-tid="' + tid + '"' + (st.busy ? " disabled" : "") + ">填理由并手工确认通过</button>" +
+          '<span class="ibx-meta" style="margin:0;align-self:center">超标必填理由才能确认；不填理由就一直是「超标待填理由」</span></div>';
+      }
+    }
+    h += "</div>";
+    return h;
+  }
+
   function personalHtml() {
     var pv = st.personal;
     var h = '<div class="ibx-bar">' + segHtml() + '<span class="ibx-meta" style="margin:0">不绑银行流水 · 不跑 R39–R47</span></div>';
     if (st.msg.text) h += '<p class="ibx-msg ' + esc(st.msg.kind) + '">' + esc(st.msg.text) + "</p>";
     h += '<div class="ibx-meta">核对口径：住宿日期落在交通票据日期区间 · 城市一致 · 缺返程 / 周末停留 / 当天往返提示 · 区间外票据提示。付款凭证（个人卡/微信/支付宝回单）可选，不强制。每段行程可登记实付金额，票面合计与实付不符 →《差旅报销差异说明单》。</div>';
     if (!pv) return h + '<p class="ibx-empty">正在读行程核对…</p>';
+    h += reimbChoiceHtml();
+    h += poolHtml(pv);
+    h += standardFormHtml(pv);
     h += tripFormHtml();
     h += '<div class="rcv-sub">行程核对结果 · ' + pv.counts.trips + " 段行程（已对上 " + pv.counts.ok + " · 待核对 " + pv.counts.warn + "）" +
       (pv.counts.diff ? " · 金额有差异 " + pv.counts.diff + " 段" + (pv.counts.diff_pending ? "（待登记 " + pv.counts.diff_pending + "）" : "") : "") + "</div>";
@@ -303,6 +415,8 @@
       (tr.issues || []).forEach(function (is) {
         h += '<div class="ibx-rule ' + (is.level === "red" ? "red" : "yellow") + '"><i>' + esc(is.code) + "</i>" + esc(is.text) + "</div>";
       });
+      h += tripReimbHtml(tr);
+      h += tripStandardHtml(tr);
       h += tripDiffHtml(tr);
       h += "</div>";
     });
@@ -542,6 +656,92 @@
     render(); notifyReport();
   }
 
+  /* ---------------- 16.1 延迟报销：提交报销（合并历史未报）/ 撤销 ---------------- */
+  async function doReimb(tid, choice) {
+    if (st.busy) return;
+    var payload;
+    if (choice) {
+      var c = st.reimbChoice || {};
+      payload = { trip_id: c.trip_id, reimb_no: c.reimb_no, period: c.period, choice: choice };
+    } else {
+      payload = { trip_id: tid, reimb_no: val("trRNo_" + tid), period: val("trRPeriod_" + tid) };
+    }
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileTripReimb(payload); } catch (e) { r = { ok: false, error: "提交报销出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.needChoice) {
+      st.reimbChoice = r;
+      st.msg = { kind: "", text: r.prompt };
+      render();
+      return;
+    }
+    st.reimbChoice = null;
+    if (r && r.ok) {
+      st.personal = r.personal;
+      var tail = "";
+      if (r.choice === "merge") {
+        tail = "；同一张报销单合并 " + (r.merged || []).length + " 笔历史未报，按发生月拆行归属：" +
+          (r.split || []).map(function (x) { return (x.month || "未定") + " ¥" + yuan(x.amount) + "（" + x.count + " 笔）"; }).join(" / ");
+      } else if (r.choice === "self") {
+        tail = "；只报本次，" + (r.history || []).length + " 笔历史未报仍留在未报池";
+      }
+      st.msg = { kind: "ok", text: "已登记报销：" + r.reimb.no + " · 报销期间 " + r.reimb.period + tail };
+    } else {
+      st.msg = { kind: "err", text: (r && r.error) || "提交报销失败" };
+    }
+    render(); notifyReport();
+  }
+
+  async function doReimbUndo(tid) {
+    if (st.busy) return;
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileTripReimbUndo({ trip_id: tid }); } catch (e) { r = { ok: false, error: "撤销报销出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) {
+      st.personal = r.personal;
+      st.msg = { kind: "ok", text: "已撤销报销登记（同一张报销单 " + r.reimb_no + " 的行程一并撤销），行程回到未报池。" };
+    } else {
+      st.msg = { kind: "err", text: (r && r.error) || "撤销报销失败" };
+    }
+    render(); notifyReport();
+  }
+
+  /* ---------------- 16.3 差旅标准：住宿/伙食上限 + 超标必填理由手工确认 ---------------- */
+  async function doStdSave() {
+    if (st.busy) return;
+    var payload = { hotel_night: val("stdHotel"), meal_day: val("stdMeal") };
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileStandardSave(payload); } catch (e) { r = { ok: false, error: "保存差旅标准出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) {
+      st.personal = r.personal;
+      var s = r.standard || {};
+      st.msg = { kind: "ok", text: "差旅标准已保存：住宿 " + (s.hotel_night != null ? "¥" + yuan(s.hotel_night) + "/晚" : "不设") + " · 伙食 " + (s.meal_day != null ? "¥" + yuan(s.meal_day) + "/天" : "不设") + "。" };
+    } else {
+      st.msg = { kind: "err", text: (r && r.error) || "保存差旅标准失败" };
+    }
+    render(); notifyReport();
+  }
+
+  async function doTripStdSave(tid) {
+    if (st.busy) return;
+    var payload = { trip_id: tid, reason: val("trStdReason_" + tid) };
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileTripStandardSave(payload); } catch (e) { r = { ok: false, error: "保存超标理由出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) {
+      st.personal = r.personal;
+      st.msg = { kind: "ok", text: "超标已手工确认通过，理由已留痕；金额与票面都没改。" };
+    } else {
+      st.msg = { kind: "err", text: (r && r.error) || "保存超标理由失败" };
+    }
+    render(); notifyReport();
+  }
+
   function bind() {
     var el = $("wsReconcile");
     if (!el || el.__pdzBound) return;
@@ -550,7 +750,7 @@
       var btn = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
       if (!btn || btn.disabled) return;
       var act = btn.getAttribute("data-act");
-      if (act === "rcv-space") { st.space = btn.getAttribute("data-space"); st.msg = { kind: "", text: "" }; render(); }
+      if (act === "rcv-space") { st.space = btn.getAttribute("data-space"); st.msg = { kind: "", text: "" }; st.reimbChoice = null; render(); }
       else if (act === "rcv-add") doManual();
       else if (act === "tr-add") doTrip();
       else if (act === "rcv-pick") doPick();
@@ -563,6 +763,12 @@
       else if (act === "rcv-var-pdf") doVariancePdf(btn.getAttribute("data-mid"), btn.getAttribute("data-tx"));
       else if (act === "tr-paid") doTripPaid(btn.getAttribute("data-tid"));
       else if (act === "tr-var-pdf") doTripVarPdf(btn.getAttribute("data-tid"));
+      else if (act === "tr-reimb") doReimb(btn.getAttribute("data-tid"), "");
+      else if (act === "tr-reimb-merge") doReimb("", "merge");
+      else if (act === "tr-reimb-self") doReimb("", "self");
+      else if (act === "tr-reimb-undo") doReimbUndo(btn.getAttribute("data-tid"));
+      else if (act === "std-save") doStdSave();
+      else if (act === "tr-std-save") doTripStdSave(btn.getAttribute("data-tid"));
     });
     el.addEventListener("keydown", function (ev) {
       if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT") {
@@ -572,6 +778,9 @@
           if (/^tr(Start|End|From|To|Trans|Purpose)$/.test(id)) { ev.preventDefault(); doTrip(); }
           else if (/^tr(Paid|Reimb|Flow|Receipt)_/.test(id)) { ev.preventDefault(); doTripPaid(id.replace(/^tr[A-Za-z]+_/, "")); }
           else if (/^trVar(Type|Reason|Ref)_/.test(id)) { ev.preventDefault(); doTripVarPdf(id.replace(/^trVar[A-Za-z]+_/, "")); }
+          else if (/^trR(No|Period)_/.test(id)) { ev.preventDefault(); doReimb(id.replace(/^trR[A-Za-z]+_/, ""), ""); }
+          else if (/^trStdReason_/.test(id)) { ev.preventDefault(); doTripStdSave(id.replace(/^trStdReason_/, "")); }
+          else if (/^std(Hotel|Meal)$/.test(id)) { ev.preventDefault(); doStdSave(); }
         }
       }
     });

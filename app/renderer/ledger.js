@@ -78,14 +78,15 @@
   function tableHtml(rows) {
     var h = '<div class="led-tbl-wrap"><table class="led-tbl"><thead><tr>' +
       '<th style="width:42px">序号</th><th style="width:92px">开票日期</th><th style="width:76px">票种</th>' +
-      '<th style="width:104px">用途</th><th>备注</th><th style="width:96px;text-align:right">价税合计</th></tr></thead><tbody>';
+      '<th style="width:104px">用途</th><th>备注</th><th style="width:96px;text-align:right">价税合计</th>' +
+      '<th style="width:88px">报销期间</th></tr></thead><tbody>';
     var lastBatch = null;
     rows.forEach(function (r) {
       if (r.batch !== lastBatch) {
         lastBatch = r.batch;
         var cnt = 0, amt = 0;
         rows.forEach(function (x) { if (x.batch === r.batch) { cnt++; amt += Number(x.amount_total) || 0; } });
-        h += '<tr class="led-grp"><td colspan="6">批次 ' + esc(r.batch === "未定" ? "未定（开票日期没填）" : r.batch) + " · " + cnt + " 张 · ¥" + yuan(amt) + "</td></tr>";
+        h += '<tr class="led-grp"><td colspan="7">批次 ' + esc(r.batch === "未定" ? "未定（开票日期没填）" : r.batch) + " · " + cnt + " 张 · ¥" + yuan(amt) + "</td></tr>";
       }
       var tags = "";
       if (r.book_mode && r.book_mode.indexOf("黄") === 0) tags += '<span class="tag" title="' + esc("黄票确认入账：" + (r.override_note || "")) + '">黄·确认</span>';
@@ -97,6 +98,7 @@
         "<td>" + esc(r.purpose || "—") + tags + "</td>" +
         '<td class="muted">' + esc(r.note || "—") + "</td>" +
         '<td class="num">¥' + yuan(r.amount_total) + "</td>" +
+        '<td class="muted" title="' + esc(r.reimb_batch ? "报销批次 " + r.reimb_batch + " · 报销单号 " + r.reimb_no : "还没登记报销") + '">' + esc(r.reimb_period || "—") + "</td>" +
         "</tr>";
     });
     h += "</tbody></table></div>";

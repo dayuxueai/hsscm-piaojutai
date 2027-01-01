@@ -174,23 +174,32 @@
     var p = d.personal;
     if (!p) return "";
     var cn = p.counts || {};
+    var pool = p.pool || { count: 0, amount: 0, overdue_count: 0, overdue_amount: 0 };
     var m = d.byMonth || [];
     var range = m.length ? (m[0].month + (m.length > 1 ? " ~ " + m[m.length - 1].month : "")) : "—";
     var h = '<div class="rep-two">' +
       '<div class="rep-col"><h5>报销单批次（归发生月）</h5><b>' + m.length + " 个批次</b><small>" + esc(range) + "</small></div>" +
       '<div class="rep-col' + ((cn.warn || 0) ? " warn" : "") + '"><h5>行程</h5><b>' + (cn.trips || 0) + " 段</b><small>通过 " + (cn.ok || 0) + " 段 · 有提示 " + (cn.warn || 0) + " 段</small></div>" +
       '<div class="rep-col' + ((cn.outside || 0) ? " warn" : "") + '"><h5>区间外票据</h5><b>' + (cn.outside || 0) + " 张</b><small>票据日期不在任何行程区间</small></div>" +
+      '<div class="rep-col' + (pool.overdue_count ? " warn" : "") + '"><h5>未报销池</h5><b>¥' + yuan(pool.amount || 0) + "（" + (pool.count || 0) + " 笔）</b><small>" +
+      (pool.overdue_count ? "跨月未报 " + pool.overdue_count + " 笔 · ¥" + yuan(pool.overdue_amount || 0) : "没有跨月未报") + "</small></div>" +
       "</div>";
+    (p.crossPeriod || []).forEach(function (c) {
+      h += '<p class="rcv-alert yellow"><b>' + esc(c.code) + "</b> " + esc(c.text) + "</p>";
+    });
     if (p.trips && p.trips.length) {
       h += '<div class="led-tbl-wrap"><table class="led-tbl"><thead><tr>' +
-        '<th style="width:46%">行程</th><th style="width:14%">票据</th><th style="width:18%;text-align:right">金额</th><th>核对结果</th></tr></thead><tbody>';
+        '<th style="width:42%">行程</th><th style="width:12%">票据</th><th style="width:16%;text-align:right">金额</th><th>核对结果 / 报销</th></tr></thead><tbody>';
       p.trips.forEach(function (tr) {
         var issues = (tr.issues || []).map(function (i) { return i.code + " " + i.text; }).join("；");
+        var rb = tr.reimbursed ? "已报 " + esc(tr.reimb_period) + " · " + esc(tr.reimb_no) : "未报销（在未报池）";
+        var std = tr.standard_status === "over" ? " · 差旅标准超标待填理由" : tr.standard_status === "confirmed" ? " · 超标已确认" : "";
         h += "<tr>" +
           "<td><b>" + esc(tr.start_date) + (tr.end_date && tr.end_date !== tr.start_date ? " ~ " + esc(tr.end_date) : "") + "</b> " + esc(tr.from_city) + "→" + esc(tr.to_city) + "</td>" +
           '<td class="muted">' + tr.ticket_count + " 张</td>" +
           '<td class="num">¥' + yuan(tr.amount || 0) + "</td>" +
-          "<td>" + (tr.level === "green" ? '<span class="ibx-badge green">通过</span>' : '<span class="ibx-badge yellow">有提示</span> <span class="muted">' + esc(issues) + "</span>") + "</td>" +
+          "<td>" + (tr.level === "green" ? '<span class="ibx-badge green">通过</span>' : '<span class="ibx-badge yellow">有提示</span> <span class="muted">' + esc(issues) + "</span>") +
+          ' <span class="muted">' + rb + esc(std) + "</span></td>" +
           "</tr>";
       });
       h += "</tbody></table></div>";

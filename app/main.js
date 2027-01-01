@@ -571,13 +571,18 @@ function registerIpc() {
   });
 
   /* ---------- 账本（v0.2）：已入账票据台账 + 导出 Excel 明细表 ---------- */
+  // 16.1：台账带「报销期间 / 报销批次」两列（按发生日归属，不按报销日；报销期间来自行程的报销登记）
+  function reimbMapNow(tickets) {
+    const st = reconcile.loadState(profileDir());
+    return reconcile.ticketReimbMap(st.ok === false ? reconcile.emptyState() : st.state, tickets);
+  }
   ipcMain.handle("ledger:list", (e, payload) => {
     const r = inbox.loadInbox(profileDir());
     if (r.ok === false) return { ok: false, errors: r.errors, rows: [], summary: null, months: [], spaces: [] };
     const f = payload || {};
     const space = f.space === "company" ? "company" : "personal"; // 两空间分开看，不接受「混合/全部空间」
     const month = f.month && f.month !== "all" ? String(f.month) : "all";
-    return ledger.list(r.tickets || [], { space, month });
+    return ledger.list(r.tickets || [], { space, month }, reimbMapNow(r.tickets || []));
   });
 
   ipcMain.handle("ledger:export", async (e, payload) => {
@@ -587,7 +592,7 @@ function registerIpc() {
     if (r.ok === false) return { ok: false, errors: r.errors };
     const space = payload && payload.space === "company" ? "company" : "personal";
     const month = payload && payload.month && payload.month !== "all" ? String(payload.month) : "all";
-    const res = ledger.list(r.tickets || [], { space, month });
+    const res = ledger.list(r.tickets || [], { space, month }, reimbMapNow(r.tickets || []));
     if (!res.rows.length) return { ok: false, error: "这个范围还没有已入账的票据，没有能导出的明细" };
     const spaceLabel = ledger.spaceName(space);
     const monthLabel = month === "all" ? "全部" : month;
@@ -733,6 +738,53 @@ function registerIpc() {
       try { const msg = await shell.openPath(out); opened = !msg; } catch (er) {}
     }
     return { ok: true, path: out, opened, size: pdf.buf.length, personal: reconcile.personalView(st.state, tickets, reconcile.todayStr()) };
+  });
+
+  /* ---------- 16.1 延迟报销：提交报销（合并历史未报）/ 撤销 + 未报池 ---------- */
+  ipcMain.handle("reconcile:trip:reimb", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const inboxR = inbox.loadInbox(profileDir());
+    const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    const res = reconcile.submitTripReimb(r.state, payload, tickets, reconcile.todayStr());
+    if (!res.ok) return res;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    return Object.assign({}, res, { personal: reconcile.personalView(saved.state, tickets, reconcile.todayStr()) });
+  });
+
+  ipcMain.handle("reconcile:trip:reimb:undo", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const inboxR = inbox.loadInbox(profileDir());
+    const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    const res = reconcile.undoTripReimb(r.state, payload, reconcile.todayStr());
+    if (!res.ok) return res;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    return Object.assign({}, res, { personal: reconcile.personalView(saved.state, tickets, reconcile.todayStr()) });
+  });
+
+  /* ---------- 16.3 差旅标准：住宿/伙食上限 + 超标必填理由手工确认 ---------- */
+  ipcMain.handle("reconcile:standard:save", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const res = reconcile.setTravelStandard(r.state, payload);
+    if (!res.ok) return res;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    return Object.assign({}, res, { personal: reconcile.personalView(saved.state, inboxTickets(), reconcile.todayStr()) });
+  });
+
+  ipcMain.handle("reconcile:trip:standard:save", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const tickets = inboxTickets();
+    const res = reconcile.saveTripStandard(r.state, payload, tickets, reconcile.todayStr());
+    if (!res.ok) return res;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    return Object.assign({}, res, { personal: reconcile.personalView(saved.state, tickets, reconcile.todayStr()) });
   });
 
   ipcMain.handle("reconcile:pick", async () => {

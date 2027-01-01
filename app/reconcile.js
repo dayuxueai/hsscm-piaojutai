@@ -135,12 +135,24 @@ function normalizeWatch(w) {
   }
   return o;
 }
+function emptyStandard() {
+  return { hotel_night: null, meal_day: null, updated_at: "" };
+}
+function normalizeStandard(s) {
+  const o = emptyStandard();
+  if (s && typeof s === "object") {
+    if (typeof s.hotel_night === "number" && isFinite(s.hotel_night) && s.hotel_night > 0) o.hotel_night = Math.round(s.hotel_night);
+    if (typeof s.meal_day === "number" && isFinite(s.meal_day) && s.meal_day > 0) o.meal_day = Math.round(s.meal_day);
+    o.updated_at = String(s.updated_at || "");
+  }
+  return o;
+}
 function emptyState() {
   return {
     version: VERSION,
     updated_at: "",
     company: { latest: null, batches: [], txs: [], manuals: [], watch: emptyWatch() },
-    personal: { trips: [] }
+    personal: { trips: [], standard: emptyStandard(), reimb_log: [] }
   };
 }
 function normalizeState(raw) {
@@ -153,6 +165,8 @@ function normalizeState(raw) {
   s.company.manuals = Array.isArray(c.manuals) ? c.manuals : [];
   s.company.watch = normalizeWatch(c.watch);
   s.personal.trips = Array.isArray(p.trips) ? p.trips : [];
+  s.personal.standard = normalizeStandard(p.standard);
+  s.personal.reimb_log = Array.isArray(p.reimb_log) ? p.reimb_log.slice(0, 200) : [];
   s.updated_at = String(raw.updated_at || "");
   return s;
 }
@@ -755,6 +769,238 @@ function weekendCount(a, b) {
   return n;
 }
 
+/* ------------------------------ 16.1 延迟报销：报销期间 + 未报池 ------------------------------ */
+function tripOccMonth(tr) { return tr && isDate(tr.start_date) ? String(tr.start_date).slice(0, 7) : ""; }
+function tripReimbursed(tr) { return !!(tr && tr.reimb && tr.reimb.no && tr.reimb.period); }
+/** 月份差（b − a，单位：月） */
+function monthGap(aMonth, bMonth) {
+  if (!/^\d{4}-\d{2}$/.test(String(aMonth || "")) || !/^\d{4}-\d{2}$/.test(String(bMonth || ""))) return 0;
+  return (Number(bMonth.slice(0, 4)) * 12 + Number(bMonth.slice(5, 7))) - (Number(aMonth.slice(0, 4)) * 12 + Number(aMonth.slice(5, 7)));
+}
+function addMonths(iso, n) {
+  if (!isDate(iso)) return "";
+  const y = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)), d = Number(iso.slice(8, 10));
+  const total = y * 12 + (m - 1) + n;
+  const ny = Math.floor(total / 12), nm = total % 12 + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return ny + "-" + String(nm).padStart(2, "0") + "-" + String(Math.min(d, last)).padStart(2, "0");
+}
+function normalizePeriod(v, today) {
+  const s = String(v == null ? "" : v).trim();
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return s;
+  if (!s) return (isDate(today) ? today : todayStr()).slice(0, 7);
+  return "";
+}
+function personalBooked(tickets) {
+  return (tickets || []).filter((x) => x && x.status === "booked" && x.space === "personal");
+}
+function tripTicketsOf(tr, booked) {
+  return (booked || []).filter((tk) => {
+    const d = (tk.fields || {}).invoice_date || "";
+    return isDate(d) && calDays(tr.start_date, d) >= -1 && calDays(d, tr.end_date) >= -1;
+  });
+}
+/** 台账用：已入账票据 → 报销期间 / 报销批次（按行程的报销登记反查；归属仍按发生月） */
+function ticketReimbMap(state, tickets) {
+  const map = {};
+  const trips = (state && state.personal && state.personal.trips) || [];
+  const booked = personalBooked(tickets);
+  trips.forEach((tr) => {
+    if (!tripReimbursed(tr)) return;
+    tripTicketsOf(tr, booked).forEach((tk) => {
+      if (map[tk.id]) return;
+      map[tk.id] = {
+        period: tr.reimb.period,
+        batch: tr.reimb.batch || tr.reimb.no,
+        reimb_no: tr.reimb.no,
+        occur_month: tripOccMonth(tr)
+      };
+    });
+  });
+  return map;
+}
+/** 16.1 提交报销登记：检测历史未报 → needChoice（一起报 / 只报本次）；合并后同一报销单按发生月拆行归属，确认留痕 */
+function submitTripReimb(state, payload, tickets, today) {
+  const p = payload || {};
+  const t = isDate(today) ? today : todayStr();
+  const trips = (state.personal && state.personal.trips) || [];
+  const tr = trips.find((x) => x.id === p.trip_id);
+  if (!tr) return { ok: false, error: "找不到这段行程，请刷新后重试" };
+  if (tripReimbursed(tr)) return { ok: false, error: "这段行程已经登记报销（单号 " + tr.reimb.no + "），要改先撤销报销登记" };
+  const no = String(p.reimb_no || "").trim().slice(0, 40);
+  if (!no) return { ok: false, error: "报销单号要填（同一张报销单合并历史未报时，合并的行程共用这个单号）" };
+  const period = normalizePeriod(p.period, t);
+  if (!period) return { ok: false, error: "报销期间要填 YYYY-MM，如 2027-01" };
+  if (!tripOccMonth(tr)) return { ok: false, error: "这段行程缺出发日期，没法按发生月归属" };
+  const history = trips.filter((x) => x.id !== tr.id && !tripReimbursed(x) && isDate(x.start_date) && calDays(tr.start_date, x.start_date) < 0);
+  const choice = String(p.choice || "").trim();
+  if (!choice) {
+    if (history.length) {
+      return {
+        ok: false, needChoice: true,
+        prompt: "检测到 " + history.length + " 笔历史未报，合并本次一起报？",
+        history: history.map((x) => ({ trip_id: x.id, start_date: x.start_date, end_date: x.end_date, from_city: x.from_city, to_city: x.to_city, occur_month: tripOccMonth(x) })),
+        trip_id: tr.id, reimb_no: no, period
+      };
+    }
+  } else if (choice !== "merge" && choice !== "self") {
+    return { ok: false, error: "合并历史未报只能选「一起报」或「只报本次」" };
+  }
+  const mergedList = choice === "merge" ? history : [];
+  const now = new Date().toISOString();
+  const mark = (x) => {
+    x.reimb = {
+      no, period, batch: no, occur_month: tripOccMonth(x),
+      submitted_at: now,
+      choice: history.length ? choice : "single",
+      history_count: history.length,
+      merged_count: mergedList.length
+    };
+  };
+  mark(tr);
+  mergedList.forEach(mark);
+  const booked = personalBooked(tickets);
+  const rows = [tr].concat(mergedList).map((x) => {
+    const inTrip = tripTicketsOf(x, booked);
+    return { month: tripOccMonth(x), trip_id: x.id, amount: inTrip.reduce((a, tk) => a + (Number((tk.fields || {}).amount_total) || 0), 0), ticket_count: inTrip.length };
+  });
+  const byMonth = new Map();
+  rows.forEach((r) => {
+    if (!byMonth.has(r.month)) byMonth.set(r.month, { month: r.month, trip_ids: [], count: 0, amount: 0, ticket_count: 0 });
+    const o = byMonth.get(r.month);
+    o.trip_ids.push(r.trip_id); o.count++; o.amount += r.amount; o.ticket_count += r.ticket_count;
+  });
+  const split = Array.from(byMonth.values()).sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
+  if (!Array.isArray(state.personal.reimb_log)) state.personal.reimb_log = [];
+  state.personal.reimb_log.unshift({
+    at: now, action: "submit", trip_id: tr.id, reimb_no: no, period,
+    choice: history.length ? choice : "single",
+    history_ids: history.map((x) => x.id),
+    merged_ids: mergedList.map((x) => x.id)
+  });
+  if (state.personal.reimb_log.length > 200) state.personal.reimb_log.length = 200;
+  return { ok: true, reimb: tr.reimb, merged: mergedList.map((x) => x.id), history: history.map((x) => x.id), split, choice: history.length ? choice : "single" };
+}
+/** 撤销某段行程的报销登记（同一张报销单合并的行程一并撤销），也留痕 */
+function undoTripReimb(state, payload, today) {
+  const p = payload || {};
+  const trips = (state.personal && state.personal.trips) || [];
+  const tr = trips.find((x) => x.id === p.trip_id);
+  if (!tr) return { ok: false, error: "找不到这段行程，请刷新后重试" };
+  if (!tripReimbursed(tr)) return { ok: false, error: "这段行程还没登记报销，不用撤销" };
+  const no = tr.reimb.no, period = tr.reimb.period;
+  const cleared = trips.filter((x) => tripReimbursed(x) && x.reimb.no === no && x.reimb.period === period);
+  cleared.forEach((x) => { delete x.reimb; });
+  if (!Array.isArray(state.personal.reimb_log)) state.personal.reimb_log = [];
+  state.personal.reimb_log.unshift({ at: new Date().toISOString(), action: "undo", trip_id: tr.id, reimb_no: no, period, cleared_ids: cleared.map((x) => x.id) });
+  if (state.personal.reimb_log.length > 200) state.personal.reimb_log.length = 200;
+  return { ok: true, cleared: cleared.map((x) => x.id), reimb_no: no, period };
+}
+/** 跨期提示（只针对还没报销的行程包）：T07 跨年凭证/汇算清缴、T08 超 12 个月进项不得抵扣 */
+function crossPeriodOf(tr, today) {
+  const out = [];
+  const t = isDate(today) ? today : todayStr();
+  if (tripReimbursed(tr)) return out;
+  const occ = tripOccMonth(tr);
+  if (occ && occ.slice(0, 4) < t.slice(0, 4)) {
+    out.push({
+      code: "T07", trip_id: tr.id, level: "yellow",
+      text: "跨年凭证：" + tr.start_date + "（" + occ + "）的行程还没报销；汇算清缴（" + t.slice(0, 4) + "-05-31）前须取得凭证并报销，跨年费用逾期不能税前扣除"
+    });
+  }
+  const cutoff = addMonths(t, -12);
+  const dates = [tr.start_date, tr.end_date].concat((tr.tickets || []).map((x) => x.date)).filter(isDate).sort();
+  if (dates.length && cutoff && dates[dates.length - 1] < cutoff) {
+    out.push({
+      code: "T08", trip_id: tr.id, level: "yellow",
+      text: "超 12 个月进项不得抵扣：行程/票据日期 " + dates[dates.length - 1] + " 距 " + t + " 已超 12 个月，这张票不能再抵扣，尽快处理"
+    });
+  }
+  return out;
+}
+
+/* ------------------------------ 16.3 差旅标准（简） ------------------------------ */
+function travelStandard(state) {
+  return normalizeStandard(state && state.personal && state.personal.standard);
+}
+function evalTripStandard(tr, inTrip, saved, std) {
+  const hotelLimit = std.hotel_night, mealLimit = std.meal_day;
+  if (hotelLimit == null && mealLimit == null) {
+    return { configured: false, status: "none", over: false, items: [], hotel_limit: null, meal_day_limit: null, days: 0, meal_limit: 0, meal_actual: 0, reason: "", confirmed_at: "" };
+  }
+  const items = [];
+  if (hotelLimit != null) {
+    for (const tk of inTrip) {
+      const f = tk.fields || {};
+      const txt = (f.ticket_type || "") + " " + (f.seller_name || "") + " " + (f.purpose || "");
+      if (!/住宿|酒店|宾馆|旅馆/.test(txt)) continue;
+      const amt = Number(f.amount_total) || 0;
+      if (amt > hotelLimit) items.push({ kind: "hotel", code: "S01", ticket_id: tk.id, seller: f.seller_name || "", date: f.invoice_date || "", amount: amt, limit: hotelLimit, over: amt - hotelLimit });
+    }
+  }
+  const days = calDays(tr.start_date, tr.end_date) + 1;
+  let mealActual = 0, mealLimitTotal = 0;
+  if (mealLimit != null) {
+    mealLimitTotal = days * mealLimit;
+    for (const tk of inTrip) {
+      const f = tk.fields || {};
+      const txt = (f.ticket_type || "") + " " + (f.purpose || "");
+      if (/餐|伙食|饭/.test(txt)) mealActual += Number(f.amount_total) || 0;
+    }
+    if (mealActual > mealLimitTotal) items.push({ kind: "meal", code: "S02", days, actual: mealActual, limit: mealLimitTotal, per_day: mealLimit, over: mealActual - mealLimitTotal });
+  }
+  const over = items.length > 0;
+  const reason = saved && saved.reason ? saved.reason : "";
+  const confirmedAt = saved && saved.confirmed_at ? saved.confirmed_at : "";
+  return {
+    configured: true, over,
+    status: !over ? "ok" : (confirmedAt ? "confirmed" : "over"),
+    items, hotel_limit: hotelLimit, meal_day_limit: mealLimit, days, meal_limit: mealLimitTotal, meal_actual: mealActual,
+    reason, confirmed_at: confirmedAt
+  };
+}
+function setTravelStandard(state, payload) {
+  const p = payload || {};
+  const read = (v, label) => {
+    if (v === undefined || v === null) return { missing: true };
+    const s = String(v).trim();
+    if (!s) return { value: null };
+    const c = parseCents(s);
+    if (c === null) return { error: label + "填阿拉伯数字（元），如 400 或 400.00；不设就留空" };
+    if (c < 0) return { error: label + "不能是负数" };
+    if (c === 0) return { error: label + "要大于 0；不设就留空" };
+    return { value: c };
+  };
+  const a = read(p.hotel_night, "住宿上限");
+  if (a.error) return { ok: false, error: a.error };
+  const b = read(p.meal_day, "伙食补助上限");
+  if (b.error) return { ok: false, error: b.error };
+  const cur = travelStandard(state);
+  state.personal.standard = {
+    hotel_night: a.missing ? cur.hotel_night : a.value,
+    meal_day: b.missing ? cur.meal_day : b.value,
+    updated_at: new Date().toISOString()
+  };
+  return { ok: true, standard: travelStandard(state) };
+}
+/** 超标必填理由 + 手工确认通过（不改票面、不改金额，只留确认痕迹） */
+function saveTripStandard(state, payload, tickets, today) {
+  const p = payload || {};
+  const t = isDate(today) ? today : todayStr();
+  const trips = (state.personal && state.personal.trips) || [];
+  const tr = trips.find((x) => x.id === p.trip_id);
+  if (!tr) return { ok: false, error: "找不到这段行程，请刷新后重试" };
+  const pv = personalView(state, tickets || [], t);
+  const tv = pv.trips.find((x) => x.id === tr.id);
+  const s = tv && tv.standard;
+  if (!s || !s.configured) return { ok: false, error: "还没设差旅标准（先填住宿上限 / 伙食补助上限，才会检查超标）" };
+  if (!s.over) return { ok: false, error: "这段行程没有超标，不需要填超标理由" };
+  const reason = String(p.reason || "").trim().slice(0, 200);
+  if (!reason) return { ok: false, error: "超标必须填理由（必填），才能手工确认通过" };
+  tr.standard = { reason, confirmed_at: new Date().toISOString() };
+  return { ok: true, standard: { reason, confirmed_at: tr.standard.confirmed_at } };
+}
+
 function addTrip(state, payload, tickets) {
   const p = payload || {};
   const start = normDate(p.start_date), end = normDate(p.end_date);
@@ -780,7 +1026,8 @@ function addTrip(state, payload, tickets) {
 function personalView(state, tickets, today) {
   const t = isDate(today) ? today : todayStr();
   const trips = (state.personal && state.personal.trips) || [];
-  const booked = (tickets || []).filter((x) => x && x.status === "booked" && x.space === "personal");
+  const booked = personalBooked(tickets);
+  const stdCfg = travelStandard(state);
   const seenTrip = new Map();
   const tripViews = trips.map((tr) => {
     const issues = [];
@@ -792,10 +1039,7 @@ function personalView(state, tickets, today) {
     if (tr.start_date === tr.end_date && tr.from_city !== tr.to_city) {
       issues.push({ code: "T06", level: "yellow", text: "跨城当天往返，确认没有漏住宿或漏返程票" });
     }
-    const inTrip = booked.filter((tk) => {
-      const d = (tk.fields || {}).invoice_date || "";
-      return isDate(d) && calDays(tr.start_date, d) >= -1 && calDays(d, tr.end_date) >= -1;
-    });
+    const inTrip = tripTicketsOf(tr, booked);
     const transportTickets = inTrip.filter((tk) => /交通|过路|车|机票|油|停车|打车/.test((tk.fields || {}).ticket_type || (tk.fields || {}).purpose || ""));
     const stayTickets = inTrip.filter((tk) => /住宿|酒店|宾馆/.test((tk.fields || {}).ticket_type || (tk.fields || {}).seller_name || ""));
     // 交通票日期区间应包住住宿入离日期（5.4）
@@ -831,7 +1075,11 @@ function personalView(state, tickets, today) {
       ticket_count: inTrip.length,
       amount: face,
       diff: tripDiffOf(tr, face),
-      variance: tr.variance || null
+      variance: tr.variance || null,
+      occur_month: tripOccMonth(tr),
+      reimbursed: tripReimbursed(tr),
+      reimb: tripReimbursed(tr) ? tr.reimb : null,
+      standard: evalTripStandard(tr, inTrip, tr.standard, stdCfg)
     });
   });
 
@@ -848,6 +1096,47 @@ function personalView(state, tickets, today) {
     return { id: tk.id, date: f.invoice_date || "", seller: f.seller_name || "", purpose: f.purpose || "", amount: Number(f.amount_total) || 0, tripId, issues };
   });
 
+  /* 16.1 未报销池：每段还没登记报销的出差 = 一个「待报行程包」；跨月未报进池累积 */
+  const curMonth = t.slice(0, 7);
+  const poolItems = tripViews.filter((x) => !x.reimbursed).map((x) => {
+    const occ = x.occur_month;
+    const overdue = !!occ && occ < curMonth;
+    return {
+      trip_id: x.id, start_date: x.start_date, end_date: x.end_date, from_city: x.from_city, to_city: x.to_city,
+      occur_month: occ, amount: x.amount, ticket_count: x.ticket_count,
+      overdue, overdue_months: overdue ? monthGap(occ, curMonth) : 0,
+      standard_over: !!(x.standard && x.standard.over)
+    };
+  });
+  const poolMonthMap = new Map();
+  poolItems.forEach((x) => {
+    if (!poolMonthMap.has(x.occur_month)) poolMonthMap.set(x.occur_month, { month: x.occur_month, count: 0, amount: 0 });
+    const o = poolMonthMap.get(x.occur_month);
+    o.count++; o.amount += x.amount;
+  });
+  const pool = {
+    count: poolItems.length,
+    amount: poolItems.reduce((a, x) => a + x.amount, 0),
+    overdue_count: poolItems.filter((x) => x.overdue).length,
+    overdue_amount: poolItems.filter((x) => x.overdue).reduce((a, x) => a + x.amount, 0),
+    items: poolItems,
+    months: Array.from(poolMonthMap.values()).sort((a, b) => (a.month < b.month ? -1 : 1))
+  };
+  const crossPeriod = [];
+  tripViews.filter((x) => !x.reimbursed).forEach((x) => { crossPeriodOf(x, t).forEach((c) => crossPeriod.push(c)); });
+  /* 已登记报销的批次：同一张报销单按发生月拆行归属（不按报销日） */
+  const batchMap = new Map();
+  tripViews.filter((x) => x.reimb && x.reimb.no).forEach((x) => {
+    const k = x.reimb.period + "|" + x.reimb.no;
+    if (!batchMap.has(k)) batchMap.set(k, { reimb_no: x.reimb.no, period: x.reimb.period, trip_ids: [], months: [] });
+    const b = batchMap.get(k);
+    b.trip_ids.push(x.id);
+    let mm = b.months.find((y) => y.month === x.occur_month);
+    if (!mm) { mm = { month: x.occur_month, count: 0, amount: 0 }; b.months.push(mm); }
+    mm.count++; mm.amount += x.amount;
+  });
+  const reimbBatches = Array.from(batchMap.values()).map((b) => Object.assign(b, { months: b.months.sort((a, c) => (a.month < c.month ? -1 : 1)) }));
+
   return {
     ok: true,
     space: "personal",
@@ -855,13 +1144,22 @@ function personalView(state, tickets, today) {
     hasStatement: false,
     trips: tripViews,
     tickets: ticketViews,
+    pool,
+    cross_period: crossPeriod,
+    reimb_batches: reimbBatches,
+    standard: stdCfg,
     counts: {
       trips: tripViews.length,
       ok: tripViews.filter((x) => x.level === "green").length,
       warn: tripViews.filter((x) => x.level !== "green").length,
       diff: tripViews.filter((x) => x.diff && x.diff.diff !== 0).length,
       diff_pending: tripViews.filter((x) => x.diff && x.diff.diff !== 0 && !(x.variance && x.variance.saved_at)).length,
-      outside: ticketViews.filter((x) => x.issues.length).length
+      outside: ticketViews.filter((x) => x.issues.length).length,
+      unconfirmed: pool.count,
+      unconfirmed_amount: pool.amount,
+      overdue: pool.overdue_count,
+      cross_period: crossPeriod.length,
+      std_over: tripViews.filter((x) => x.standard && x.standard.status === "over").length
     }
   };
 }
@@ -1204,5 +1502,7 @@ module.exports = {
   varianceScore, candidateVariance, saveVariance, buildVarianceRecord, varianceDocHtml,
   addTrip, personalView,
   tripDiffOf, setTripPaid, saveTripVariance, buildTripVarianceRecord, tripVarianceDocHtml,
+  tripOccMonth, tripReimbursed, submitTripReimb, undoTripReimb, ticketReimbMap, crossPeriodOf,
+  travelStandard, setTravelStandard, saveTripStandard, monthGap, addMonths, normalizePeriod, evalTripStandard,
   exportXlsx
 };

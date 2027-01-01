@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.10</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.11</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.2.10</h3>
+        <h3>票搭子 v0.2.11</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.10.exe</li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.11.exe</li>
           <li><b>大小</b>　约 104.3 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">1e616b29f0309eafc92d49bd44f8208545017b3230dbbd57ab9424006cb32e40</span></li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">d022318b70964edd65ef6006f70f84226431c50384ee4951407eb417b6ebb5fb</span></li>
         </ul>
       </div>
       <div>
@@ -298,6 +298,17 @@
       <p class="sec-p">打开软件时，它会读一次公告文件：有新版就有更新条，没有就显示「已是最新版本」。不用重新下载整个软件。</p>
     </div>
     <div class="log">
+            <div class="log-row">
+        <div class="log-v">v0.2.11<small>2027-01-01</small></div>
+        <ul>
+          <li><b>16.1 延迟报销：未报销池 + 报销期间</b>：个人报销页新增「<b>未报销池</b>」，每段出差一个待报行程包，跨月未报累积显示「累计未报 ¥X（N 笔）」，报表 KPI 与导出表格也带未报池</li>
+          <li><b>提交报销</b>：行程里填报销单号 + 报销期间，提交时若检测到更早的未报行程，弹「检测到 N 笔历史未报，合并本次一起报？[一起报] [只报本次]」；一起报 = 同一张报销单，但各行程仍按自己的<b>发生月</b>拆行归属（不按报销日）；只报本次 = 历史未报继续留池；选择留痕，可撤销</li>
+          <li><b>跨期提示</b>：未报行程跨年 → <b>T07</b> 跨年凭证（汇算清缴 05-31 前须取得凭证并报销）；行程/票据距今超 12 个月 → <b>T08</b> 超 12 个月进项不得抵扣；已报销不再提示</li>
+          <li><b>台账加「报销期间」列</b>：账本与导出的《费用明细表》多了报销期间、报销批次两列（归属仍按发生月），没登记报销的显示 —</li>
+          <li><b>16.3 差旅标准（简）</b>：可设住宿上限（元/晚）、伙食补助上限（元/天）；住宿超上限 → <b>S01</b>，行程内餐饮票合计超「天数 × 每天上限」→ <b>S02</b>，超标标黄且<b>必须填理由</b>才能手工确认通过；填理由、确认都不改票面金额</li>
+          <li>只影响个人报销那条线；一人公司 R39–R47、既有 T00–T06 与 16.2 差异说明口径全部不变</li>
+        </ul>
+      </div>
       <div class="log-row">
         <div class="log-v">v0.2.10<small>2027-01-01</small></div>
         <ul>
