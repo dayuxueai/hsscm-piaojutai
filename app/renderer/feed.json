@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.2.2",
-    "title": "v0.2.2 打印安全线加到 8mm：票面 110mm，打印选「原图 / 实际大小 100%」不再报超框",
+    "version": "0.2.3",
+    "title": "v0.2.3 打印定版：票面 122mm、4.1mm 安全线（按 04 版）；打印时纸张方向选「横向」+ 实际大小 100%",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },

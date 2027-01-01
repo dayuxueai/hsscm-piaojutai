@@ -78,31 +78,30 @@ const DEFAULT_NOTE = {
 };
 
 // 打印默认模板：A4 横向 2×2 四等分，发票锚右下，左上留粘贴位，格间虚线裁剪线
-// 2027-01-01 16:35 二改（大鱼「按原图就超框了」）：四边安全线提到 8mm、票面宽随之为 110mm。
-//   4.1mm 版只比驱动报的可打印边界（3.98/3.98/4.02/2.84）多 0.08mm，打印软件一取整就判超框 → 裁边或自动缩到 ~93% 并平移；
-//   8mm 版比最大边界 4.02 多近 4mm（也比喷墨机常见的 5mm 下边距多 3mm）→ 打印方式选「实际大小 / 原图 100%」不报超框、照原尺寸出。
+// 2027-01-01 15:35 大鱼实测定版：票面宽 122mm（1.5:1 在 4.1mm 边距基准下能放的最大宽），
+// 打印时用默认页边距（WPS 页边距设置不动）+ 打印方式「实际大小 / 100%」。
 const DEFAULT_PRINT = {
   mode: "reimburse-grid",          // reimburse-grid | single | custom
   paper: "A4",
   orientation: "landscape",        // 锁定横向
   page_mm: { width: 297, height: 210 },
   grid: { cols: 2, rows: 2 },
-  // 格内边距 8mm = 安全线（WPS 默认页边距 3.98/3.98/4.02/2.84 → 取最大 4.02 再留 ~4mm 余量，四边对称）
-  cell_padding_mm: 8,
+  // 格内边距 4.1mm = 安全线（WPS 默认页边距 上3.98/左3.98/右4.02/下2.84 → 取最大 4.02 上取整 4.1，四边对称）
+  cell_padding_mm: 4.1,
   invoice: {
-    width_mm: 110,
+    width_mm: 122,
     // 用 PDF 实际页宽算高度，不写死；这里只是排版的参考比例（宽:高 ≈ 1.5:1）
     aspect: 1.5,
     anchor: "bottom-right",
-    // 距右/下 8mm：与骨架安全线同值（比打印机默认可打印边界大 ~4mm，打印选原图 100% 不超框）
-    offset_right_mm: 8,
-    offset_bottom_mm: 8
+    // 距右/下 4.1mm：与骨架安全线同值（以 WPS 默认页边距为基础）
+    offset_right_mm: 4.1,
+    offset_bottom_mm: 4.1
   },
-  // 粘贴位：左上角留贴发票的空白区（大鱼 2027-01-01 01:51 定）；距格边 = cell_padding_mm（8）
+  // 粘贴位：左上角留贴发票的空白区（大鱼 2027-01-01 01:51 定）；距格边 = cell_padding_mm（4.1）
   paste_box: { corner: "top-left", width_mm: 25, height_mm: 15 },
-  // 票面与粘贴位净距的提醒阈值（mm）：默认 110mm 宽时净距 0.67mm，定版后不再每次弹提醒；
-  // 再往大调（>110.7mm）才提示余量过小（8mm 边距 + 25×15 粘贴位下，1.5:1 票最大 111mm 宽）
-  paste_warn_mm: 0.5,
+  // 票面与粘贴位净距的提醒阈值（mm）：默认 122mm 宽时净距 0.47mm，定版后不再每次弹提醒；
+  // 再往大调（>122.5mm）才提示余量过小
+  paste_warn_mm: 0.4,
   cut_line: { width_mm: 0.2, style: "dashed", corner_marks: true },
   // 票面下方不印任何备注/角标（大鱼 2027-01-01 13:53 定：只排版、单纯打印）；字段清空，旧配置里带 fields 也不再渲染
   corner_label: { enabled: false, position: "bottom-left", size_pt: 8, fields: [] }
