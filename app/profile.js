@@ -6,6 +6,7 @@
  */
 
 const P = require("./presets.js");
+const PH = require("./print_html.js");
 
 const USCC_CHARS = "0123456789ABCDEFGHJKLMNPQRTUWXY";
 const USCC_WEIGHTS = [1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28];
@@ -44,9 +45,10 @@ function layoutCheck(print) {
   if (!(cols >= 1 && rows >= 1)) return { ok: false, errors: ["行列必须 ≥ 1"], warnings, cells: [] };
   if (!(page.width > 0 && page.height > 0)) return { ok: false, errors: ["纸型尺寸不合法"], warnings, cells: [] };
 
-  const gap = 0; // 格间不额外留间隙，虚线就压在格线上
-  const cellW = (page.width - gap * (cols - 1)) / cols;
-  const cellH = (page.height - gap * (rows - 1)) / rows;
+  // 2027-01-01 20:00 可打印区补偿版：格子的实际几何取 PH.gridRect（版心 272×182 居中，每格 136×91），
+  // 不是整张 A4 四等分（整张 A4 的右边/下边 16.7mm 打不到，WPS 还会缩到 0.9323 并偏上）。
+  const R = PH.gridRect({ grid: { cols, rows } });
+  const cellW = R.cellW, cellH = R.cellH;
   const invW = Number(inv.width_mm);
   const aspect = Number(inv.aspect);
   if (!(invW > 0) || !(aspect > 0)) errors.push("票面宽度/比例必须大于 0");
@@ -55,7 +57,7 @@ function layoutCheck(print) {
   let overlap = false;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const ox = c * cellW, oy = r * cellH;
+      const ox = R.x + c * cellW, oy = R.y + r * cellH;
       // 票面：锚右下（距右 offset_right，距下 offset_bottom）
       const invRight = ox + cellW - Number(inv.offset_right_mm || 0);
       const invBottom = oy + cellH - Number(inv.offset_bottom_mm || 0);
@@ -72,7 +74,7 @@ function layoutCheck(print) {
       if (inter) overlap = true;
       if (!inter) {
         // 票面顶边与粘贴位底边之间的净距提醒阈值（print.paste_warn_mm，默认 0.4mm）：
-        // 2027-01-01 19:20 留白版票面 110mm：净距 8.47mm（很宽），阈值 0.4mm 只在调到 >122.5mm 时才提示
+        // 2027-01-01 20:00 补偿版：版心 136×89、票面 100mm → 到粘贴位（25×15）横向净距 2.8mm（纵向票面顶 38.68 已高过粘贴位底 39.55，靠横向错开）
         const warnMm = pr.paste_warn_mm == null ? 0.4 : Number(pr.paste_warn_mm);
         const clearance = Math.min(
           Math.abs(invBox.y1 - pbox.y2),

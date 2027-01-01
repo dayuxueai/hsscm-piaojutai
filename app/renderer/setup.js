@@ -330,12 +330,12 @@
     var inv = pr.invoice || {}, pb = pr.paste_box || {}, cl = pr.corner_label || {}, cut = pr.cut_line || {}, g = pr.grid || {};
     var page = pr.page_mm || { width: 297, height: 210 };
     var rows = [
-      "<b>纸</b>：A4 横向 " + page.width + "×" + page.height + "mm ｜ " + (g.cols || 2) + "×" + (g.rows || 2) + " 四等分（每格 " + (page.width / (g.cols || 2)).toFixed(1) + "×" + (page.height / (g.rows || 2)).toFixed(1) + "mm）｜ 格内边距 " + (pr.cell_padding_mm == null ? 4 : pr.cell_padding_mm) + "mm",
-      "<b>票面</b>：宽 " + inv.width_mm + "mm（等比约 " + (inv.width_mm / (inv.aspect || 1.5)).toFixed(1) + "mm 高），锚右下（距右 " + inv.offset_right_mm + "mm、距下 " + inv.offset_bottom_mm + "mm），不缩小",
-      "<b>粘贴位</b>：左上角留白 " + pb.width_mm + "×" + pb.height_mm + "mm（距左 / 上各 " + (pr.cell_padding_mm == null ? 4 : pr.cell_padding_mm) + "mm）——打印时不印框、不印字、什么都不印",
+      "<b>纸</b>：A4 横向 " + page.width + "×" + page.height + "mm ｜ " + (g.cols || 2) + "×" + (g.rows || 2) + " 四等分（版心缩到纸中间：每格版面 136×91mm，印出约 126.8×84.8mm）｜ 格内边距 " + (pr.cell_padding_mm == null ? 4.1 : pr.cell_padding_mm) + "mm",
+      "<b>票面</b>：宽 " + inv.width_mm + "mm（等比约 " + (inv.width_mm / (inv.aspect || 1.5)).toFixed(1) + "mm 高；印出约 " + (Math.round(inv.width_mm * 0.9323 * 10) / 10) + "mm 宽），锚右下（距右 " + inv.offset_right_mm + "mm、距下 " + inv.offset_bottom_mm + "mm），不缩小",
+      "<b>粘贴位</b>：左上角留白 " + pb.width_mm + "×" + pb.height_mm + "mm（距左 / 上各 " + (pr.cell_padding_mm == null ? 4.1 : pr.cell_padding_mm) + "mm）——打印时不印框、不印字、什么都不印",
       "<b>票面下方</b>：不印任何备注/角标——只排版、单纯打印",
-      "<b>裁剪线</b>：格间 " + (cut.width_mm || 0.2) + "mm 虚线 + 四角十字（收在四边 4.1mm 安全线内）",
-      "<b>打印</b>：纸张方向选「横向」、打印方式选「实际大小 / 100%」、页边距用默认（不用改）；四格沿中线 148.5 / 105mm 对称"
+      "<b>裁剪线</b>：格间 " + (cut.width_mm || 0.2) + "mm 虚线 + 四角十字（收在版心 4.1mm 安全线内）",
+      "<b>打印</b>：纸张方向选「横向」、打印方式选「实际大小 / 100%」、页边距用默认（不用改）；四格沿纸中线 148.5 / 105mm 对称（版心已按实测可打印区缩进补偿）"
     ];
     return rows.map(function (s) { return "<div>" + s + "</div>"; }).join("");
   }

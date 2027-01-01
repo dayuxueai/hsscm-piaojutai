@@ -17,6 +17,10 @@
  * 打印时不用改 WPS 页边距（打印方式选「实际大小/100%」），中线 148.5/105 严格对称四等分。
  * 2027-01-01 19:20 大鱼改：默认票面宽 122→110mm（留白版：票面往右下、左/上留白 34.4/27.6mm，裁切中线 148.5/105 与四份大小不变），
  * 票面净距粘贴位底 0.47mm 不重叠；界面统一提醒「用默认边距打印 + 实际大小 100%」。
+ * 2027-01-01 20:00 大鱼实印反馈（右边发票打到「月」就没了、下排掉「开票人」那一栏、横中线偏上约 5mm）：
+ * 实测这台 Canon MG2500 在 WPS「横向 + 实际大小 100% + 默认页边距」下，整页被等比缩到 0.9323 且靠上排，
+ * 纸右边/下边各 16.7mm 打不到 → 改为「版心缩进 + 预补偿」：四格版心 272×182（每格 136×91）、中心 148.5/109.45，
+ * 票面宽 100mm 右下锚定，印出来版心 x21.7~275.3 / y20.2~189.9、中线仍在纸中线 148.5/105（详见 print_html.GRID_SPEC）。
  */
 
 const fs = require("fs");
@@ -202,19 +206,21 @@ function bmpToPng(buf) {
 function computeLayout(print, items) {
   const pr = print || {};
   const page = pr.page_mm || { width: 297, height: 210 };
-  const g = pr.grid || { cols: 2, rows: 2 };
-  const cols = Number(g.cols) || 2, rows = Number(g.rows) || 2;
+  // 2027-01-01 20:00 可打印区补偿版：四格版心 = PH.gridRect（272×182、中心 148.5 / 109.45，每格 136×91）；
+  // 不再用整张 A4 当版心（整张 A4 的右边/下边 16.7mm 打印机打不到、WPS 还会缩到 0.9323 且偏上）。
+  const R = PH.gridRect(pr);
+  const cols = R.cols, rows = R.rows;
   const perPage = cols * rows;
-  const cellW = page.width / cols, cellH = page.height / rows;
+  const cellW = R.cellW, cellH = R.cellH;
   const pad = Number(pr.cell_padding_mm == null ? PH.SAFE_MM : pr.cell_padding_mm);
   const inv = pr.invoice || {};
-  const baseW = Number(inv.width_mm || 110);
+  const baseW = Number(inv.width_mm || 100);
   const offR = Number(inv.offset_right_mm == null ? PH.SAFE_MM : inv.offset_right_mm);
   const offB = Number(inv.offset_bottom_mm == null ? PH.SAFE_MM : inv.offset_bottom_mm);
   const pb = pr.paste_box || {};
   const corner = pb.corner === "top-right" ? "top-right" : "top-left";
   const bw = Number(pb.width_mm || 0), bh = Number(pb.height_mm || 0);
-  const clearanceMin = 0; // 票面顶边到粘贴位底边的最小空隙：0 = 允许相切（4.1mm 边距下 1.5:1 的票最大约 122.7mm 宽正好贴到 25×15 粘贴位底边；默认 110mm 时净距 8.47mm；是否提醒由 layoutCheck 的 paste_warn_mm 负责）
+  const clearanceMin = 0; // 票面顶边到粘贴位底边的最小空隙：0 = 允许相切（补偿版每格 136×91、票面 100mm 时净距 1.1mm；是否提醒由 layoutCheck 的 paste_warn_mm 负责）
   const maxH = cellH - offB - (pad + bh + clearanceMin);
   const maxW = cellW - offR - pad;
 
@@ -231,7 +237,7 @@ function computeLayout(print, items) {
     if (scaled) warnings.push(it.seq + "：这张票的长宽比（" + a.toFixed(2) + " : 1）放不进 " + baseW + "mm 宽 × " + maxH.toFixed(1) + "mm 高的票面区，已按比例缩到 " + w.toFixed(1) + "×" + h.toFixed(1) + "mm 才没压到粘贴位");
     const pageIdx = Math.floor(i / perPage), k = i % perPage;
     const r = Math.floor(k / cols), c = k % cols;
-    const ox = c * cellW, oy = r * cellH;
+    const ox = R.x + c * cellW, oy = R.y + r * cellH;
     const x = ox + cellW - offR - w;
     const y = oy + cellH - offB - h;
     const pbox = corner === "top-right"

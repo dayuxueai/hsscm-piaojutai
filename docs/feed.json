@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.2.4",
-    "title": "v0.2.4 留白版：票面 110mm（左/上留白 34.4 / 27.6mm），裁切中线 148.5/105 对称不变；打印选横向 + 实际大小 100%",
+    "version": "0.2.5",
+    "title": "v0.2.5 可打印区补偿版：版心缩进 272×182（每格 136×91），印出仍沿纸中线 148.5/105 对称、四份等大；票面 100mm（印出约 93.2mm），右/下各留 4.1mm；修掉右侧发票被切、下排掉底栏、横中线偏上 5mm",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },

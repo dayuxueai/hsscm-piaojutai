@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.4）
+- `app/`　Electron 桌面应用源码（v0.2.5）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.4.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.5.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -31,17 +31,28 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.4.exe
 - 落地页：<https://dayuxueai.github.io/hsscm-piaojutai/>
 - 公告 feed：<https://dayuxueai.github.io/hsscm-piaojutai/feed.json>
 - 下载（Releases）：<https://github.com/dayuxueai/hsscm-piaojutai/releases/latest>
-- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.4 安装包填好（见下）。
+- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.5 安装包填好（见下）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.4.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.5.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe（旧版本保留）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.4 → v0.2.5（2027-01-01，可打印区补偿版）
+
+按大鱼实测照片反馈「右边发票到『月』那一块打不出来、下面两张底栏打不出来、横中线偏上约 5mm」修正：
+
+- **根因**：这台打印机在 WPS「横向 + 实际大小 / 100% + 默认页边距」下，纸的右侧/下侧约 **16.7mm 打不到**，且整页会等比缩到 **0.9323** 并靠上排（横向仍居中）
+- **版心缩进**：272×182mm（每格 136×91mm），左 12.5 / 上 18.45；纵向预补偿到中心 109.45（×0.9323 + 2.96 = 印后 105.0），印出来横中线回到纸中心 105mm、竖中线 148.5mm，四格印出约 126.79×84.84mm、四份等大
+- **票面 110 → 100mm**（100×66.667mm，印出约 93.23mm），仍右下对齐、距右/下 4.1mm（印后距可打印边界 3~5mm），票面与粘贴位净距 1.13mm；1.5:1 上限 101.7mm
+- **校准页重做**：按纸面坐标设计再 CSS 反算（`scale(1/0.9323)` + 平移），纸上量到的标尺格就是 100×50mm、十字正好在纸中心；版心轮廓按印出范围画（21.71 / 20.16 起，253.59×169.68）
+- 打印口径不变：纸张方向横向 + 实际大小 / 100% + 页边距默认
+- v0.2.5 安装包 104.3 MB，SHA-256 79bb17b8312fd37bf2dd26e7bdbba10431465233695ca5fab15d2a456914bc14
 
 ### v0.2.3 → v0.2.4（2027-01-01，留白版）
 
@@ -133,6 +144,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.5` 2027-01-01　可打印区补偿版：版心缩进 272×182（每格 136×91）、纵向预补偿中心 109.45 → 印出中线回 148.5/105；票面 100mm（印出约 93.2mm）、右/下各留 4.1mm；修掉右列被切与下排掉底栏；校准页按纸面坐标反算
 - `v0.2.4` 2027-01-01　留白版：票面 110mm（左/上留白 34.4 / 27.6mm）、裁切中线 148.5/105 对称不变；4.1mm 安全线、内缩 6.6、校准页 4.6
 - `v0.2.3` 2027-01-01　打印定版回到 04 版：票面 122mm、4.1mm 安全线、内缩 6.6、校准页 4.6；打印须「纸张方向=横向」+ 实际大小 100%
 - `v0.2.2` 2027-01-01　（已回滚）打印安全线 4.1 → 8mm、默认票面 110mm；裁切/十字收进 10.5mm、校准页 8.4mm
