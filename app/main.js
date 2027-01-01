@@ -688,6 +688,53 @@ function registerIpc() {
     return { ok: true, trip: add.trip, personal: reconcile.personalView(saved.state, tickets, reconcile.todayStr()) };
   });
 
+  /* ---------- 16.2 差旅金额差异：实付登记 + 《差旅报销差异说明单》 ---------- */
+  ipcMain.handle("reconcile:trip:paid", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const add = reconcile.setTripPaid(r.state, payload);
+    if (!add.ok) return add;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    const inboxR = inbox.loadInbox(profileDir());
+    const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    return { ok: true, paid: add.paid, personal: reconcile.personalView(saved.state, tickets, reconcile.todayStr()) };
+  });
+
+  ipcMain.handle("reconcile:trip:variance:save", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const inboxR = inbox.loadInbox(profileDir());
+    const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    const add = reconcile.saveTripVariance(r.state, payload, tickets);
+    if (!add.ok) return add;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    return { ok: true, variance: add.variance, personal: reconcile.personalView(saved.state, tickets, reconcile.todayStr()) };
+  });
+
+  ipcMain.handle("reconcile:trip:variance:pdf", async (e, payload) => {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const inboxR = inbox.loadInbox(profileDir());
+    const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    const tripId = String((payload && payload.trip_id) || "");
+    const rec = reconcile.buildTripVarianceRecord(st.state, tickets, tripId, { today: reconcile.todayStr() });
+    if (!rec.ok) return rec;
+    const pdf = await htmlToPdf(reconcile.tripVarianceDocHtml(rec.record), { landscape: false });
+    if (!pdf.ok) return { ok: false, error: "生成 PDF 失败：" + pdf.error };
+    const out = path.join(exportDir(), rec.record.fileName);
+    try { fs.writeFileSync(out, pdf.buf); } catch (er) { return { ok: false, error: "写入失败：" + String((er && er.message) || er) }; }
+    const tr = (st.state.personal.trips || []).find((x) => x.id === tripId);
+    if (tr && tr.variance) { tr.variance.pdf_path = out; tr.variance.pdf_at = new Date().toISOString(); }
+    reconcile.saveState(profileDir(), st.state);
+    let opened = false;
+    if ((!payload || payload.open !== false) && !process.env.PDZ_TEST_NO_OPEN) {
+      try { const msg = await shell.openPath(out); opened = !msg; } catch (er) {}
+    }
+    return { ok: true, path: out, opened, size: pdf.buf.length, personal: reconcile.personalView(st.state, tickets, reconcile.todayStr()) };
+  });
+
   ipcMain.handle("reconcile:pick", async () => {
     let file = process.env.PDZ_TEST_PICK || ""; // 仅供自动化联调，正式版不会设置
     if (!file) {

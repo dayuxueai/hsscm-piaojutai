@@ -47,6 +47,10 @@ contextBridge.exposeInMainWorld("piaodazi", {
   reconcileWatchIgnore: (payload) => ipcRenderer.invoke("reconcile:watch:ignore", payload),
   reconcileVarianceSave: (payload) => ipcRenderer.invoke("reconcile:variance:save", payload),
   reconcileVariancePdf: (payload) => ipcRenderer.invoke("reconcile:variance:pdf", payload),
+  // v0.2 16.2 差旅金额差异：实付登记 +《差旅报销差异说明单》
+  reconcileTripPaid: (payload) => ipcRenderer.invoke("reconcile:trip:paid", payload),
+  reconcileTripVarSave: (payload) => ipcRenderer.invoke("reconcile:trip:variance:save", payload),
+  reconcileTripVarPdf: (payload) => ipcRenderer.invoke("reconcile:trip:variance:pdf", payload),
   // v0.2 报表（月度汇总 + 费用分类占比）
   reportGet: (payload) => ipcRenderer.invoke("report:get", payload),
   reportExport: (payload) => ipcRenderer.invoke("report:export", payload),

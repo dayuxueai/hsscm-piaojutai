@@ -818,12 +818,20 @@ function personalView(state, tickets, today) {
         issues.push({ code: "T02", level: "yellow", text: "票据「" + (f.seller_name || tk.id) + "」提到 " + found.join("/") + "，与行程城市 " + tr.from_city + "→" + tr.to_city + " 不一致" });
       }
     }
+    const face = inTrip.reduce((a, x) => a + (Number((x.fields || {}).amount_total) || 0), 0);
+    const ticketList = inTrip.map((x) => {
+      const f = x.fields || {};
+      return { id: x.id, date: f.invoice_date || "", seller: f.seller_name || "", invoice_no: f.invoice_no || "", ticket_type: f.ticket_type || "", amount: Number(f.amount_total) || 0 };
+    });
     return Object.assign({}, tr, {
       issues,
       level: issues.length ? "yellow" : "green",
       ticket_ids: inTrip.map((x) => x.id),
+      tickets: ticketList,
       ticket_count: inTrip.length,
-      amount: inTrip.reduce((a, x) => a + (Number((x.fields || {}).amount_total) || 0), 0)
+      amount: face,
+      diff: tripDiffOf(tr, face),
+      variance: tr.variance || null
     });
   });
 
@@ -851,9 +859,169 @@ function personalView(state, tickets, today) {
       trips: tripViews.length,
       ok: tripViews.filter((x) => x.level === "green").length,
       warn: tripViews.filter((x) => x.level !== "green").length,
+      diff: tripViews.filter((x) => x.diff && x.diff.diff !== 0).length,
+      diff_pending: tripViews.filter((x) => x.diff && x.diff.diff !== 0 && !(x.variance && x.variance.saved_at)).length,
       outside: ticketViews.filter((x) => x.issues.length).length
     }
   };
+}
+
+/* ------------------------------ 差旅报销：实付登记 + 差异说明（16.2） ------------------------------ */
+/** 票面合计 vs 实付：少打（少付给报销人）/ 多打（公司多付）；|差额| ≤ ¥1 或 ≤0.5% 记 small */
+function tripDiffOf(trip, faceCents) {
+  const paid = trip && trip.paid && typeof trip.paid.amount === "number" ? trip.paid.amount : null;
+  if (paid === null) return null;
+  const face = Number(faceCents) || 0;
+  const diff = face - paid;
+  const abs = Math.abs(diff);
+  return {
+    face_amount: face,
+    paid_amount: paid,
+    diff,
+    abs_diff: abs,
+    direction: diff > 0 ? "少打" : diff < 0 ? "多打" : "一致",
+    small: isSmallDiff(diff, face),
+    advice: diff > 0 ? "少打（少付给报销人）：补付 / 挂应付款" : diff < 0 ? "多打（公司多付）：挂其他应收 / 追回" : "票面与实付一致，无差异"
+  };
+}
+
+/** 登记一段行程的实付（报销到账）信息；实付金额变了就把旧差异说明作废（差额已变） */
+function setTripPaid(state, payload) {
+  const p = payload || {};
+  const trips = (state.personal && state.personal.trips) || [];
+  const tr = trips.find((x) => x.id === p.trip_id);
+  if (!tr) return { ok: false, error: "找不到这段行程，请刷新后重试" };
+  const raw = p.amount_yuan === undefined || p.amount_yuan === null ? "" : String(p.amount_yuan).trim();
+  if (!raw) return { ok: false, error: "实付金额要填（这次实际报销到账多少钱，元）" };
+  const cents = parseCents(raw);
+  if (cents === null) return { ok: false, error: "实付金额填阿拉伯数字（元），如 500 或 500.00" };
+  if (cents < 0) return { ok: false, error: "实付金额不能是负数" };
+  const prev = tr.paid && typeof tr.paid.amount === "number" ? tr.paid.amount : null;
+  tr.paid = {
+    amount: cents,
+    reimb_no: String(p.reimb_no || "").trim().slice(0, 40),
+    pay_flow_no: String(p.pay_flow_no || "").trim().slice(0, 60),
+    receipt_ref: String(p.receipt_ref || "").trim().slice(0, 200),
+    pay_date: normDate(p.pay_date) || "",
+    paid_at: new Date().toISOString()
+  };
+  if (prev !== null && prev !== cents) delete tr.variance;
+  return { ok: true, paid: tr.paid };
+}
+
+/** 登记差旅金额差异（类型/原因/依据单号）；不改票面、不改票据、不改实付金额 */
+function saveTripVariance(state, payload, tickets) {
+  const p = payload || {};
+  const trips = (state.personal && state.personal.trips) || [];
+  const tr = trips.find((x) => x.id === p.trip_id);
+  if (!tr) return { ok: false, error: "找不到这段行程，请刷新后重试" };
+  if (!tr.paid || typeof tr.paid.amount !== "number") return { ok: false, error: "先登记这段行程的实付金额（报销到账），再看有没有差异" };
+  const type = String(p.type || "").trim();
+  if (VARIANCE_TYPES.indexOf(type) < 0) return { ok: false, error: "差异类型要选：" + VARIANCE_TYPES.join(" / ") };
+  const reason = String(p.reason || "").trim().slice(0, 200);
+  if (!reason) return { ok: false, error: "差异原因要写一句（如 财务按整数抹零 / 少算了补贴）" };
+  const pv = personalView(state, tickets || [], todayStr());
+  const tv = pv.trips.find((x) => x.id === tr.id);
+  const d = tv && tv.diff;
+  if (!d) return { ok: false, error: "这段行程还没有实付登记，不能登记差异" };
+  if (d.diff === 0) return { ok: false, error: "票面金额和实付一致，没有差额，不需要差异说明" };
+  if (p.reimb_no !== undefined) tr.paid.reimb_no = String(p.reimb_no || "").trim().slice(0, 40);
+  if (p.pay_flow_no !== undefined) tr.paid.pay_flow_no = String(p.pay_flow_no || "").trim().slice(0, 60);
+  if (p.receipt_ref !== undefined) tr.paid.receipt_ref = String(p.receipt_ref || "").trim().slice(0, 200);
+  const normal = (type === "取整" || type === "抹零") && d.small;
+  tr.variance = {
+    face_amount: d.face_amount, paid_amount: d.paid_amount, diff: d.diff, abs_diff: d.abs_diff,
+    direction: d.direction, small: d.small, normal,
+    type, reason, ref_no: String(p.ref_no || "").trim().slice(0, 60),
+    saved_at: new Date().toISOString(), pdf_path: "", pdf_at: ""
+  };
+  return { ok: true, variance: tr.variance };
+}
+
+function buildTripVarianceRecord(state, tickets, tripId, meta) {
+  const o = meta || {};
+  const trips = (state.personal && state.personal.trips) || [];
+  const tr = trips.find((x) => x.id === tripId);
+  if (!tr) return { ok: false, error: "找不到这段行程" };
+  if (!tr.variance || !tr.variance.saved_at) return { ok: false, error: "先选差异类型、填原因并保存，再出《差旅差异说明单》" };
+  const v = tr.variance;
+  const d = o.today && isDate(o.today) ? o.today : todayStr();
+  const pv = personalView(state, tickets || [], d);
+  const tv = pv.trips.find((x) => x.id === tr.id) || { tickets: [] };
+  const month = isDate(tr.start_date) ? tr.start_date.slice(0, 7) : d.slice(0, 7);
+  return {
+    ok: true,
+    record: {
+      doc_no: "CL-" + d.replace(/-/g, "") + "-" + String(tr.id || "").slice(-4).toUpperCase(),
+      generated_at: o.generatedAt || fmtDate(new Date().toISOString()),
+      trip_id: tr.id,
+      start_date: tr.start_date, end_date: tr.end_date,
+      from_city: tr.from_city, to_city: tr.to_city,
+      transport: tr.transport || "", purpose: tr.purpose || "",
+      reimb_no: (tr.paid && tr.paid.reimb_no) || "",
+      pay_flow_no: (tr.paid && tr.paid.pay_flow_no) || "",
+      receipt_ref: (tr.paid && tr.paid.receipt_ref) || "",
+      pay_date: (tr.paid && tr.paid.pay_date) || "",
+      paid_at: (tr.paid && tr.paid.paid_at) || "",
+      face_amount: v.face_amount, paid_amount: v.paid_amount, diff: v.diff, abs_diff: v.abs_diff,
+      direction: v.direction, type: v.type, reason: v.reason, ref_no: v.ref_no || "", normal: !!v.normal,
+      tickets: (tv.tickets || []).map((x) => ({ date: x.date, seller: x.seller, invoice_no: x.invoice_no, amount: x.amount })),
+      month,
+      fileName: "HS_差旅差异说明单_" + month + "_¥" + yuan(v.abs_diff) + ".pdf"
+    }
+  };
+}
+
+/** 《差旅报销差异说明单》A4 竖版 HTML（16.2 证据文件；主进程用隐藏窗口 printToPDF 落 PDF） */
+function tripVarianceDocHtml(r) {
+  const e = escHtml;
+  const row = (k, v, raw) => "<tr><th>" + e(k) + "</th><td>" + (raw ? v : e(v)) + "</td></tr>";
+  const tks = r.tickets || [];
+  const tkRows = tks.length
+    ? tks.map((x) => "<tr><td>" + e(x.date || "—") + "</td><td>" + e(x.seller || "—") + "</td><td>" + e(x.invoice_no || "—") + "</td><td style=\"text-align:right\">¥" + yuan(x.amount) + "</td></tr>").join("")
+    : "<tr><td colspan=\"4\">（这段行程没有关联到已入账票据）</td></tr>";
+  return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>差旅报销差异说明单</title><style>" +
+    "@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}" +
+    "body{font-family:\"Microsoft YaHei\",\"微软雅黑\",sans-serif;color:#222;font-size:12.5px;line-height:1.7}" +
+    ".page{width:210mm;min-height:297mm;box-sizing:border-box;padding:18mm 16mm}" +
+    "h1{text-align:center;font-size:22px;letter-spacing:4px;margin:0 0 6px}" +
+    ".sub{text-align:center;color:#666;font-size:11.5px;margin-bottom:14px}" +
+    ".meta{display:flex;justify-content:space-between;font-size:11.5px;color:#444;margin-bottom:8px}" +
+    "table{width:100%;border-collapse:collapse;margin-bottom:10px}" +
+    "th,td{border:1px solid #9aa3ad;padding:6px 8px;text-align:left;vertical-align:top;font-size:12px}" +
+    "th{width:26%;background:#f2f4f6;font-weight:600;color:#333}" +
+    ".tk th{width:auto}" +
+    ".diff{font-size:15px;font-weight:700}" +
+    ".note{font-size:11px;color:#666;margin:6px 0 14px}" +
+    ".sign{display:flex;gap:14mm;margin-top:20px}" +
+    ".sign>div{flex:1;border-top:1px solid #9aa3ad;padding-top:6px;font-size:12px}" +
+    ".sign i{display:inline-block;width:42mm;border-bottom:1px dotted #888;height:16px}" +
+    ".foot{margin-top:16px;font-size:11px;color:#777;border-top:1px solid #ccc;padding-top:6px}" +
+    "</style></head><body><div class=\"page\">" +
+    "<h1>差旅报销差异说明单</h1>" +
+    "<div class=\"sub\">票面金额（票据合计）与实付金额（报销到账）不符 · 差异登记与核实（不改票面、不改实付）</div>" +
+    "<div class=\"meta\"><span>单据编号：" + e(r.doc_no) + "</span><span>生成时间：" + e(r.generated_at) + "</span></div>" +
+    "<table>" +
+    row("行程期间 / 城市", r.start_date + " ~ " + r.end_date + " · " + r.from_city + " → " + r.to_city) +
+    row("交通 / 事由", (r.transport || "—") + " / " + (r.purpose || "—")) +
+    row("报销单号", r.reimb_no || "—") +
+    row("票面金额（票据合计）", "¥" + yuan(r.face_amount) + "（" + tks.length + " 张票）") +
+    row("实付金额（报销到账）", "¥" + yuan(r.paid_amount) + (r.pay_date ? "（支付日 " + r.pay_date + "）" : (r.paid_at ? "（登记 " + fmtDate(r.paid_at) + "）" : ""))) +
+    row("差额", "<span class=\"diff\">" + e(r.direction) + " ¥" + yuan(r.abs_diff) + "</span>（票面 − 实付 = " + e((r.diff < 0 ? "-" : "")) + yuan(Math.abs(r.diff)) + "）", true) +
+    row("差异类型", r.type + (r.normal ? "（属正常差异：|差额| ≤ ¥1 或 ≤ 0.5%，且类型为取整/抹零）" : "")) +
+    row("差异原因", r.reason) +
+    row("依据单号", r.ref_no || "—") +
+    row("支付流水号", r.pay_flow_no || "—") +
+    row("回单截图引用", r.receipt_ref || "—") +
+    "</table>" +
+    "<div style=\"font-size:12px;font-weight:600;margin:10px 0 4px\">对应票据（" + tks.length + " 张）</div>" +
+    "<table class=\"tk\"><tr><th>开票日期</th><th>销方</th><th>发票号</th><th style=\"text-align:right\">价税合计</th></tr>" + tkRows + "</table>" +
+    "<div class=\"note\">说明：以上差异由「票搭子」按行程票据合计与登记的实付金额比对得出，系统未改动任何票面金额与已登记实付；" +
+    "少打（少付给报销人）应补付 / 挂应付款，多打（公司多付）应挂其他应收 / 追回，确认与账务处理以财务审核、签字为准。</div>" +
+    "<div class=\"sign\"><div>经办人签字：<i></i></div><div>财务确认：<i></i></div></div>" +
+    "<div class=\"sign\" style=\"margin-top:14px\"><div>经办日期：<i></i></div><div>财务确认日期：<i></i></div></div>" +
+    "<div class=\"foot\">本说明单由票搭子在本机生成，数据只存在这台电脑上 · 单据编号 " + e(r.doc_no) + "</div>" +
+    "</div></body></html>";
 }
 
 /* ------------------------------ 差异待核与《往来差异说明单》（R47） ------------------------------ */
@@ -1034,5 +1202,7 @@ module.exports = {
   confirmPending, addManual, importStatement, companyView,
   scanWatchDirs, watchAdd, watchRemove, watchIgnore, watchSetAuto,
   varianceScore, candidateVariance, saveVariance, buildVarianceRecord, varianceDocHtml,
-  addTrip, personalView, exportXlsx
+  addTrip, personalView,
+  tripDiffOf, setTripPaid, saveTripVariance, buildTripVarianceRecord, tripVarianceDocHtml,
+  exportXlsx
 };

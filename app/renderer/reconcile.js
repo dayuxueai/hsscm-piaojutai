@@ -241,14 +241,58 @@
       '<div class="ibx-acts"><button type="button" class="mini-btn prt-go" data-act="tr-add"' + (st.busy ? " disabled" : "") + ">添加行程并核对</button></div></div>";
   }
 
+  /* 16.2 差旅金额差异：实付登记 + 差异待核 +《差旅报销差异说明单》 */
+  function tripDiffHtml(tr) {
+    var tid = esc(tr.id);
+    var pd = tr.paid || null;
+    var h = '<div class="rcv-var tr-diff">' +
+      '<div class="ibx-meta" style="margin:0 0 6px">报销到账登记（16.2）：实付金额只用来和票面比差额，不改票面，也不改已入账票据</div>' +
+      '<div class="ibx-grid">' +
+      '<div><label for="trPaid_' + tid + '">实付金额（报销到账，元）</label><input id="trPaid_' + tid + '" inputmode="decimal" value="' + (pd ? yuan(pd.amount) : "") + '" placeholder="如 500.00"></div>' +
+      '<div><label for="trReimb_' + tid + '">报销单号</label><input id="trReimb_' + tid + '" maxlength="40" value="' + esc(pd ? pd.reimb_no : "") + '" placeholder="如 BX-2026-12-001"></div>' +
+      '<div><label for="trFlow_' + tid + '">支付流水号</label><input id="trFlow_' + tid + '" maxlength="60" value="' + esc(pd ? pd.pay_flow_no : "") + '" placeholder="如 银行 / 微信转账单号"></div>' +
+      '<div><label for="trReceipt_' + tid + '">回单截图引用</label><input id="trReceipt_' + tid + '" maxlength="200" value="' + esc(pd ? pd.receipt_ref : "") + '" placeholder="如 回单_20261228.png"></div>' +
+      "</div>" +
+      '<div class="ibx-acts"><button type="button" class="mini-btn" data-act="tr-paid" data-tid="' + tid + '"' + (st.busy ? " disabled" : "") + ">保存实付登记</button>" +
+      '<span class="ibx-meta" style="margin:0;align-self:center">票面 ¥' + yuan(tr.amount) + "（" + tr.ticket_count + " 张票）" + (pd ? " · 已登记实付 ¥" + yuan(pd.amount) : "") + "</span></div>";
+    var df = tr.diff;
+    if (df) {
+      var saved = tr.variance && tr.variance.saved_at;
+      if (!df.diff) {
+        h += '<div class="ibx-meta" style="margin-top:6px"><span class="ibx-badge green">票面一致</span> 票面 ¥' + yuan(df.face_amount) + " ＝ 实付 ¥" + yuan(df.paid_amount) + "，没有差额，不用出差异说明。</div>";
+      } else {
+        var curType = saved ? tr.variance.type : "";
+        var badge = df.direction === "少打" ? "yellow" : "red";
+        h += '<div class="ibx-meta" style="margin-top:6px"><span class="ibx-badge ' + badge + '">' + esc(df.direction) + " ¥" + yuan(df.abs_diff) + "</span> 票面 ¥" + yuan(df.face_amount) +
+          " − 实付 ¥" + yuan(df.paid_amount) + " = " + (df.diff > 0 ? "+" : "-") + "¥" + yuan(df.abs_diff) + " · " + esc(df.advice) +
+          (df.small ? " · 差额 ≤ ¥1 或 ≤0.5%（取整/抹零可标正常差异，留痕不留单）" : "") + "</div>" +
+          '<div class="ibx-grid">' +
+          '<div><label for="trVarType_' + tid + '">差异类型</label><select id="trVarType_' + tid + '"><option value="">请选择</option>' +
+          ["取整", "抹零", "优惠", "少打", "多打", "其他"].map(function (t) { return '<option value="' + t + '"' + (t === curType ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></div>" +
+          '<div><label for="trVarReason_' + tid + '">差异原因</label><input id="trVarReason_' + tid + '" maxlength="200" value="' + esc(saved ? tr.variance.reason : "") + '" placeholder="如 财务按整数抹零 / 少算了补贴"></div>' +
+          '<div><label for="trVarRef_' + tid + '">依据单号</label><input id="trVarRef_' + tid + '" maxlength="60" value="' + esc(saved ? (tr.variance.ref_no || "") : "") + '" placeholder="如 审批单号 / 报销单号"></div>' +
+          "</div>" +
+          '<div class="ibx-acts"><button type="button" class="mini-btn prt-go" data-act="tr-var-pdf" data-tid="' + tid + '"' + (st.busy ? " disabled" : "") + ">" +
+          (saved ? "保存并导出《差旅差异说明单》PDF" : "导出《差旅差异说明单》PDF") + "</button>" +
+          (saved
+            ? '<span class="ibx-meta" style="margin:0;align-self:center">已登记：' + esc(tr.variance.type) + " · " + esc(tr.variance.reason) + (tr.variance.normal ? "（正常差异）" : "") + (tr.variance.pdf_at ? " · 已出 PDF" : "") + "</span>"
+            : '<span class="ibx-meta" style="margin:0;align-self:center">先选类型、填原因，再出 PDF；票面金额与实付都不会被改</span>') +
+          "</div>";
+      }
+    }
+    h += "</div>";
+    return h;
+  }
+
   function personalHtml() {
     var pv = st.personal;
     var h = '<div class="ibx-bar">' + segHtml() + '<span class="ibx-meta" style="margin:0">不绑银行流水 · 不跑 R39–R47</span></div>';
     if (st.msg.text) h += '<p class="ibx-msg ' + esc(st.msg.kind) + '">' + esc(st.msg.text) + "</p>";
-    h += '<div class="ibx-meta">核对口径：住宿日期落在交通票据日期区间 · 城市一致 · 缺返程 / 周末停留 / 当天往返提示 · 区间外票据提示。付款凭证（个人卡/微信/支付宝回单）可选，不强制。</div>';
+    h += '<div class="ibx-meta">核对口径：住宿日期落在交通票据日期区间 · 城市一致 · 缺返程 / 周末停留 / 当天往返提示 · 区间外票据提示。付款凭证（个人卡/微信/支付宝回单）可选，不强制。每段行程可登记实付金额，票面合计与实付不符 →《差旅报销差异说明单》。</div>';
     if (!pv) return h + '<p class="ibx-empty">正在读行程核对…</p>';
     h += tripFormHtml();
-    h += '<div class="rcv-sub">行程核对结果 · ' + pv.counts.trips + " 段行程（已对上 " + pv.counts.ok + " · 待核对 " + pv.counts.warn + "）</div>";
+    h += '<div class="rcv-sub">行程核对结果 · ' + pv.counts.trips + " 段行程（已对上 " + pv.counts.ok + " · 待核对 " + pv.counts.warn + "）" +
+      (pv.counts.diff ? " · 金额有差异 " + pv.counts.diff + " 段" + (pv.counts.diff_pending ? "（待登记 " + pv.counts.diff_pending + "）" : "") : "") + "</div>";
     if (!pv.trips.length) h += '<p class="ibx-empty">还没有行程。先加一段出差起止，再对照已入账的差旅票。</p>';
     (pv.trips || []).forEach(function (tr) {
       var bd = tr.level === "green" ? "green" : "yellow";
@@ -259,6 +303,7 @@
       (tr.issues || []).forEach(function (is) {
         h += '<div class="ibx-rule ' + (is.level === "red" ? "red" : "yellow") + '"><i>' + esc(is.code) + "</i>" + esc(is.text) + "</div>";
       });
+      h += tripDiffHtml(tr);
       h += "</div>";
     });
     var outside = (pv.tickets || []).filter(function (x) { return x.issues && x.issues.length; });
@@ -447,6 +492,56 @@
     render(); notifyReport();
   }
 
+  /* ---------------- 16.2 差旅：实付登记 +《差旅报销差异说明单》 ---------------- */
+  async function doTripPaid(tid) {
+    if (st.busy) return;
+    var payload = {
+      trip_id: tid,
+      amount_yuan: val("trPaid_" + tid),
+      reimb_no: val("trReimb_" + tid),
+      pay_flow_no: val("trFlow_" + tid),
+      receipt_ref: val("trReceipt_" + tid)
+    };
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileTripPaid(payload); } catch (e) { r = { ok: false, error: "实付登记出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (r && r.ok) {
+      st.personal = r.personal;
+      var tv = ((r.personal || {}).trips || []).filter(function (x) { return x.id === tid; })[0];
+      var tail = tv && tv.diff ? (tv.diff.diff ? "；" + tv.diff.direction + " ¥" + yuan(tv.diff.abs_diff) + "（票面 − 实付），见下方差异登记。" : "；票面和实付一致，没有差额。") : "。";
+      st.msg = { kind: "ok", text: "实付已登记：¥" + yuan(r.paid.amount) + tail };
+    } else {
+      st.msg = { kind: "err", text: (r && r.error) || "实付登记失败" };
+    }
+    render(); notifyReport();
+  }
+
+  async function doTripVarPdf(tid) {
+    if (st.busy) return;
+    var payload = {
+      trip_id: tid, type: val("trVarType_" + tid), reason: val("trVarReason_" + tid), ref_no: val("trVarRef_" + tid),
+      reimb_no: val("trReimb_" + tid), pay_flow_no: val("trFlow_" + tid), receipt_ref: val("trReceipt_" + tid)
+    };
+    st.busy = true; st.msg = { kind: "", text: "" }; render();
+    var r = null;
+    try { r = await H.reconcileTripVarSave(payload); } catch (e) { r = { ok: false, error: "差异登记出错：" + ((e && e.message) || e) }; }
+    if (!r || !r.ok) {
+      st.busy = false; st.msg = { kind: "err", text: (r && r.error) || "差异登记失败" }; render(); return;
+    }
+    var p = null;
+    try { p = await H.reconcileTripVarPdf({ trip_id: tid }); } catch (e) { p = { ok: false, error: "出 PDF 出错：" + ((e && e.message) || e) }; }
+    st.busy = false;
+    if (p && p.ok) {
+      st.personal = p.personal || r.personal;
+      st.msg = { kind: "ok", text: "已登记差异并导出《差旅差异说明单》： " + p.path + (p.opened ? "（已打开）" : "") };
+    } else {
+      st.personal = r.personal;
+      st.msg = { kind: "err", text: (p && p.error) || "差异说明单导出失败" };
+    }
+    render(); notifyReport();
+  }
+
   function bind() {
     var el = $("wsReconcile");
     if (!el || el.__pdzBound) return;
@@ -466,11 +561,18 @@
       else if (act === "rcv-watch-import") doWatchImport(btn.getAttribute("data-path"));
       else if (act === "rcv-watch-ignore") doWatchIgnore(btn.getAttribute("data-fp"));
       else if (act === "rcv-var-pdf") doVariancePdf(btn.getAttribute("data-mid"), btn.getAttribute("data-tx"));
+      else if (act === "tr-paid") doTripPaid(btn.getAttribute("data-tid"));
+      else if (act === "tr-var-pdf") doTripVarPdf(btn.getAttribute("data-tid"));
     });
     el.addEventListener("keydown", function (ev) {
       if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT") {
         if (st.space === "company" && /^rcv/.test(ev.target.id)) { ev.preventDefault(); doManual(); }
-        else if (st.space === "personal" && /^tr/.test(ev.target.id)) { ev.preventDefault(); doTrip(); }
+        else if (st.space === "personal") {
+          var id = String(ev.target.id || "");
+          if (/^tr(Start|End|From|To|Trans|Purpose)$/.test(id)) { ev.preventDefault(); doTrip(); }
+          else if (/^tr(Paid|Reimb|Flow|Receipt)_/.test(id)) { ev.preventDefault(); doTripPaid(id.replace(/^tr[A-Za-z]+_/, "")); }
+          else if (/^trVar(Type|Reason|Ref)_/.test(id)) { ev.preventDefault(); doTripVarPdf(id.replace(/^trVar[A-Za-z]+_/, "")); }
+        }
       }
     });
   }

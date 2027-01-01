@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.9）
+- `app/`　Electron 桌面应用源码（v0.2.10）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.9.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.10.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -31,17 +31,27 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.9.exe
 - 落地页：<https://dayuxueai.github.io/hsscm-piaojutai/>
 - 公告 feed：<https://dayuxueai.github.io/hsscm-piaojutai/feed.json>
 - 下载（Releases）：<https://github.com/dayuxueai/hsscm-piaojutai/releases/latest>
-- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.9 安装包填好（见下）。
+- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.10 安装包填好（见下）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.9.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.10.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
-4. 在 Releases 里给新版本标签上传 exe（旧版本保留）。
+4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.9 → v0.2.10（2027-01-01，16.2 差旅金额差异 +《差旅报销差异说明单》）
+
+- **报销到账登记（实付）**：个人报销每段行程可登记实付金额（元）、报销单号、支付流水号、回单截图引用（`reconcile:trip:paid` → `setTripPaid`，存 `reconcile.json` 行程的 `paid`）；实付金额改了旧差异说明自动作废重登记
+- **分档与方向**：`tripDiffOf` 按「票面合计 − 实付」算差额：>0 少打（少付给报销人：补付 / 挂应付款）、<0 多打（公司多付：挂其他应收 / 追回）、=0 一致；|差额| ≤ ¥1 或 ≤ 0.5% 记 `small`，差异类型为取整/抹零时标「正常差异」（留痕不留单）；不改票面、不改已入账票据、不改实付
+- **差异登记**：`saveTripVariance` 选类型（取整/抹零/优惠/少打/多打/其他）+ 填原因 + 依据单号（可顺带补报销单号/支付流水号/回单引用），写回行程 `variance`
+- **《差旅报销差异说明单》PDF**（设计稿 16.2 证据文件）：`buildTripVarianceRecord` + `tripVarianceDocHtml`（A4 竖版，隐藏窗口 `htmlToPdf({landscape:false})`），文件名 `HS_差旅差异说明单_<YYYY-MM>_¥<差额>.pdf` 落 `exports/`；单内带单据编号 `CL-…`、行程期间/城市、交通/事由、报销单号、票面/实付与差额、方向、类型、原因、依据单号、支付流水号、回单截图引用、对应票据清单（日期/销方/发票号/金额）、经办人签字 / 财务确认栏
+- 对账页个人报销行程卡片内嵌「报销到账登记」表单与差异待核卡片；IPC `reconcile:trip:paid / reconcile:trip:variance:save / reconcile:trip:variance:pdf`，preload 同步；仅个人报销线，一人公司 R39–R47 不变
+- 测试：`test_v02_reconcile.js` 27→32（实付校验、少打/多打/一致、分档 small 与正常差异、登记校验、记录与文件名、说明单 HTML 要素）；`e2e_v02_reconcile.js` 41→48（行程卡片实付登记 → 少打 ¥25.00 → 不选类型被拒 → 登记并导出 PDF → 文件与状态落盘 → 重启仍在）；旧单测 profile 24、impose 56、store 19、inbox 57、ledger 28、report 20 与 e2e report 31/31 不回归；构建期 R48 扫 21 个产品文件通过
+- 样例 `outputs/差异说明单样例_差旅.pdf`；v0.2.10 安装包 104.3 MB（109,351,664 B），SHA-256 1e616b29f0309eafc92d49bd44f8208545017b3230dbbd57ab9424006cb32e40
 
 ### v0.2.8 → v0.2.9（2027-01-01，对账补全：R44 网银目录自动发现 + R47 金额不符差异说明单）
 
@@ -187,6 +197,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.10` 2027-01-01　16.2 差旅金额差异：个人报销行程登记实付（报销到账）+ 报销单号/支付流水号/回单截图引用；票面合计 − 实付自动算少打/多打（¥1 或 0.5% 内取整/抹零标正常差异）；选类型填原因导出《差旅报销差异说明单》PDF（HS_差旅差异说明单_年月_¥差额.pdf）
 - `v0.2.9` 2027-01-01　对账补全：R44 绑定网银导出目录自动发现新流水（导入/忽略/自动导入，报表加「新流水未导入」角标）；R47 金额不符进「差异待核」不改数不转正，导出《往来差异说明单》PDF
 - `v0.2.8` 2027-01-01　票面 115mm 定版：中线/右·下边距锁死，票面按 1.5:1 往左上扩 15mm（115×76.7、印出约 107.2）、粘贴位 12×15（不印）、左/上留白约 15.8/9.5\n- `v0.2.7` 2027-01-01　票面 105mm 定版（已被 v0.2.8 取代）：中线/右·下边距锁死，票面按 1.5:1 往左上扩 5mm（105×70、印出约 97.9）、粘贴位 22×15（不印）、左/上留白约 25/16\n- `v0.2.6` 2027-01-01　票面 110mm 定版（已被 v0.2.7 取代）：中线/右·下边距锁死，票面按 1.5:1 往左上扩 10mm（110×73.3、印出约 102.5）、粘贴位 17×15（不印）、左/上留白约 20/13
 - `v0.2.5` 2027-01-01　可打印区补偿版：版心缩进 272×182（每格 136×91）、纵向预补偿中心 109.45 → 印出中线回 148.5/105；票面 100mm（印出约 93.2mm）、右/下各留 4.1mm；修掉右列被切与下排掉底栏；校准页按纸面坐标反算

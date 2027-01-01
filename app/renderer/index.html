@@ -266,6 +266,7 @@
   .rcv-var .ibx-r1 b{font-size:12.5px}
   .rcv-var .ibx-r1 .amt{font-weight:600;font-variant-numeric:tabular-nums}
   .rcv-var .ibx-grid{margin-top:6px}
+  .rcv-trip .tr-diff{margin-top:8px;background:#F7FAFC;border-color:#D6DEE6}
 
   /* ===== v0.2 报表 ===== */
   .rep-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-top:10px}
@@ -305,7 +306,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.9</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.10</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -524,7 +525,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.9";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.10";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
