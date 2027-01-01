@@ -10,6 +10,38 @@ contextBridge.exposeInMainWorld("piaodazi", {
   authLogin: (payload) => ipcRenderer.invoke("auth:login", payload),
   authRefresh: () => ipcRenderer.invoke("auth:refresh"),
   authLogout: () => ipcRenderer.invoke("auth:logout"),
+  // v0.2 配置层（配置包存在本机 %APPDATA%\票搭子\profile.json）
+  profilePresets: () => ipcRenderer.invoke("profile:presets"),
+  profileGet: () => ipcRenderer.invoke("profile:get"),
+  profileSave: (profile) => ipcRenderer.invoke("profile:save", profile),
+  profileImport: () => ipcRenderer.invoke("profile:import"),
+  profileExport: (profile) => ipcRenderer.invoke("profile:export", profile),
+  profileReset: () => ipcRenderer.invoke("profile:reset"),
+  checkUscc: (code) => ipcRenderer.invoke("profile:checkUscc", code),
+  // 打印页（返回 PDF 路径并打开）
+  printDoc: (payload) => ipcRenderer.invoke("print:doc", payload),
+  // v0.2 票据箱（本机）
+  inboxList: () => ipcRenderer.invoke("inbox:list"),
+  inboxPick: () => ipcRenderer.invoke("inbox:pick"),
+  inboxNew: () => ipcRenderer.invoke("inbox:new"),
+  inboxSave: (payload) => ipcRenderer.invoke("inbox:save", payload),
+  inboxDecide: (payload) => ipcRenderer.invoke("inbox:decide", payload),
+  inboxOpen: (id) => ipcRenderer.invoke("inbox:open", id),
+  // v0.2 账本（已入账台账 + 导出 Excel 明细表）
+  ledgerList: (payload) => ipcRenderer.invoke("ledger:list", payload),
+  ledgerExport: (payload) => ipcRenderer.invoke("ledger:export", payload),
+  // v0.2 打印管家（真实票据拼版）
+  printBatches: () => ipcRenderer.invoke("print:batches"),
+  printImpose: (payload) => ipcRenderer.invoke("print:impose", payload),
+  // v0.2 对账（一人公司流水佐证 + 个人报销行程核对）
+  reconcileGet: () => ipcRenderer.invoke("reconcile:get"),
+  reconcileManual: (payload) => ipcRenderer.invoke("reconcile:manual", payload),
+  reconcileTrip: (payload) => ipcRenderer.invoke("reconcile:trip", payload),
+  reconcilePick: () => ipcRenderer.invoke("reconcile:pick"),
+  reconcileExport: (payload) => ipcRenderer.invoke("reconcile:export", payload),
+  // v0.2 报表（月度汇总 + 费用分类占比）
+  reportGet: (payload) => ipcRenderer.invoke("report:get", payload),
+  reportExport: (payload) => ipcRenderer.invoke("report:export", payload),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   fit: (h) => ipcRenderer.send("win:fit", h)
 });

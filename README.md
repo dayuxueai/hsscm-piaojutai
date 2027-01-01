@@ -4,10 +4,11 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.1.4）
+- `app/`　Electron 桌面应用源码（v0.2.0）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
+- `app/presets.js` + `app/profile.js`　配置层（通用预设：固定空间名「个人报销 / 一人公司」、票种、用途参考池、默认打印模板、阈值；配置包校验：信用代码校验位、打印防重叠几何、导入导出）。**产品代码不写死任何公司名/税号**；`app/check_generic.js` 为构建期检查（`npm run dist` 会先跑），试点用户配置包放仓库外 `profiles/`（已 `gitignore`）
 
 ## 开发与打包
 
@@ -15,13 +16,13 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.4.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.0.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
 `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`。）
 
-打包配置说明：`build.compression = maximum`；`build.electronDist` 指向仓库外的精简运行时 `.build/electron-slim`（由 `app/node_modules/electron/dist` 复制，仅保留 `zh-CN`/`en-US` 语言包并去掉未使用的 `dxcompiler.dll`），这样安装包从 116 MB 压到约 101 MB。缺这个目录时把 `electronDist` 改回 `node_modules/electron/dist` 即可。
+打包配置说明：`build.compression = maximum`；`build.electronDist` 指向仓库外的精简运行时 `.build/electron-slim`（由 `app/node_modules/electron/dist` 复制，仅保留 `zh-CN`/`en-US` 语言包并去掉未使用的 `dxcompiler.dll`），这样安装包从 119 MB 压到约 104 MB。缺这个目录时把 `electronDist` 改回 `node_modules/electron/dist` 即可。
 
 ## 上线信息（已配置好）
 
@@ -30,17 +31,29 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.4.exe
 - 落地页：<https://dayuxueai.github.io/hsscm-piaojutai/>
 - 公告 feed：<https://dayuxueai.github.io/hsscm-piaojutai/feed.json>
 - 下载（Releases）：<https://github.com/dayuxueai/hsscm-piaojutai/releases/latest>
-- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.1.4 安装包填好（见下）。
+- `app/config.js` 的 `FEED_URL` 已填 Pages 地址，`API_BASE` 已填注册服务公网入口 `https://ai-01.tailec0fb8.ts.net`（台式机 ai-01 上的服务 + Tailscale Funnel，台式机与 Tailscale 需保持在线）；`docs/index.html` 的大小/SHA-256 按当前 v0.2.0 安装包填好（见下）。
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.1.4.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.0.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe（旧版本保留）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.1.4 → v0.2.0（2027-01-01）
+
+v0.2 六批功能全部落地并一次打包：
+
+- **配置向导（第 1 批）**：首次启动 5 步向导（导入配置包/新建 → 认门 → 主体建档含税号校验 → 票种与置顶用途 → 打印模板确认 + 试印校准页/示例拼版）；「个人报销 / 一人公司」两空间名固定；配置包可导出/导入
+- **票据箱（第 2 批）**：投递 → 四道关（主体路由 / 指纹去重 / 归类 / 闭环核验）→ 三色出口（绿直接入账、黄待认领、红处理清单），原件本地留存
+- **打印管家（第 3 批）**：已入账票据按「空间 + 批次」出 A4 横向 2×2 拼版 PDF（票面宽 100mm 右下对齐、左上 25×15mm 粘贴位留白、左下角标序号｜批次｜用途｜金额），支持 PDF/JPG/PNG/BMP
+- **账本（第 4 批）**：已入账台账（一行一票，批次内序号与拼版角标/明细表同号），按空间分开看，可导出《费用明细表》xlsx
+- **对账（第 5 批）**：一人公司导入银行流水（xlsx/csv）做流水佐证，未收/待付手填只落「待佐证」、流水匹配才转正，已确认/待佐证两列分离；个人报销按票据×行程核对（T00–T06）
+- **报表（第 6 批）**：月度汇总 + 费用分类占比（整页只 1 个图），一人公司带流水佐证条与未收/待付，个人报销按报销单批次/行程/票据汇总；可导出月度报表 xlsx
+- 新增应用图标（扁平活页环，16/24/32 任务栏小图标单独简化）随安装包生效；v0.2.0 安装包 104.3 MB，SHA-256 8a42b9fc931a3e68cc7463c89bfbd063c8d1db5a5fba372f5224f80131eaefa5
 
 ### v0.1.3 → v0.1.4（2027-01-01）
 
@@ -79,6 +92,7 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.1.4.exe
 
 ## 版本
 
+- `v0.2.0` 2027-01-01　v0.2 六大功能齐：配置向导、票据箱、打印管家、账本、对账、报表；新图标随包生效
 - `v0.1.4` 2027-01-01　账号闭环：验证码激活并设密码、邮箱+密码登录、本机 DPAPI 加密记住登录态 7 天、离线兜底、退出登录；登录后进工作台壳
 - `v0.1.3` 2027-01-01　注册申请通道接通（API_BASE 指向 Funnel），申请结果提示细化，申请超时 20 秒；功能同 v0.1.2
 - `v0.1.2` 2026-12-31　项目名统一为「汉塑供应链智能体-票据台」，仓库与 Pages 地址改为 `hsscm-piaojutai`，内置公告地址同步切换；功能同 v0.1.1

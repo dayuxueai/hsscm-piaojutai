@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, shell, screen } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, shell, screen, dialog } = require("electron");
 const { execFile } = require("child_process");
 const path = require("path");
 const fs = require("fs");
@@ -6,6 +6,15 @@ const https = require("https");
 const http = require("http");
 const { URL } = require("url");
 const fileConfig = require("./config");
+const profileStore = require("./profile_store");
+const profileLib = require("./profile");
+const presets = require("./presets");
+const printHtml = require("./print_html");
+const inbox = require("./inbox");
+const printButler = require("./print_butler");
+const ledger = require("./ledger");
+const reconcile = require("./reconcile");
+const report = require("./report");
 
 // 关闭硬件加速：办公类界面无需 GPU，也能避开部分机器/远程桌面下 GPU 进程起不来的问题
 app.disableHardwareAcceleration();
@@ -413,6 +422,366 @@ function registerIpc() {
     const [cw] = w.getContentSize();
     w.setContentSize(cw, hh, false);
   });
+
+  /* ---------- 配置层（v0.2）：读取 / 保存 / 导入 / 导出 / 税号校验 / 打印页 ---------- */
+  ipcMain.handle("profile:presets", () => ({
+    ok: true,
+    presets: {
+      SPACE_KEYS: presets.SPACE_KEYS,
+      SPACE_NAMES: presets.SPACE_NAMES,
+      SPACE_ROLE: presets.SPACE_ROLE,
+      TICKET_TYPES: presets.TICKET_TYPES,
+      PURPOSE_GROUPS: presets.PURPOSE_GROUPS,
+      PURPOSE_POOL: presets.PURPOSE_POOL,
+      GENERIC_TOP_PURPOSES: presets.GENERIC_TOP_PURPOSES,
+      DEFAULT_NOTE: presets.DEFAULT_NOTE
+    },
+    defaultProfile: presets.defaultProfile()
+  }));
+
+  ipcMain.handle("profile:get", () => profileStore.loadProfile(profileDir()));
+  ipcMain.handle("profile:save", (e, profile) => profileStore.saveProfile(profileDir(), profile));
+  ipcMain.handle("profile:checkUscc", (e, code) => profileLib.checkUscc(code));
+  ipcMain.handle("profile:reset", () => profileStore.resetProfile(profileDir()));
+
+  ipcMain.handle("profile:import", async () => {
+    const opts = { title: "导入配置包", filters: [{ name: "票搭子配置包", extensions: ["json"] }], properties: ["openFile"] };
+    const parent = win || BrowserWindow.getFocusedWindow() || null;
+    const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+    let txt;
+    try { txt = fs.readFileSync(r.filePaths[0], "utf8"); } catch (e) { return { ok: false, errors: [{ path: "", message: "读不了这个文件：" + (e.message || e) }] }; }
+    const p = profileLib.parseImport(txt);
+    if (!p.ok) return { ok: false, errors: p.errors || [], warnings: p.warnings || [] };
+    return { ok: true, profile: p.profile, warnings: p.warnings || [], file: path.basename(r.filePaths[0]) };
+  });
+
+  ipcMain.handle("profile:export", async (e, profile) => {
+    const v = profileLib.validateProfile(profile);
+    if (!v.ok) return { ok: false, errors: v.errors };
+    const opts = { title: "导出配置包", defaultPath: "票搭子配置包.json", filters: [{ name: "票搭子配置包", extensions: ["json"] }] };
+    const parent = win || BrowserWindow.getFocusedWindow() || null;
+    const r = parent ? await dialog.showSaveDialog(parent, opts) : await dialog.showSaveDialog(opts);
+    if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+    try { fs.writeFileSync(r.filePath, profileLib.serialize(profile), "utf8"); } catch (er) { return { ok: false, errors: [{ path: "", message: "写入失败：" + (er.message || er) }] }; }
+    return { ok: true, path: r.filePath };
+  });
+
+  ipcMain.handle("print:doc", async (e, payload) => {
+    const kind = payload && payload.kind === "calibration" ? "calibration" : "sample";
+    let pr = null;
+    if (payload && payload.profile && payload.profile.print) {
+      pr = payload.profile.print;
+    } else {
+      const cur = profileStore.loadProfile(profileDir());
+      pr = (cur.ok && cur.profile ? cur.profile : presets.defaultProfile()).print;
+    }
+    const lc = profileLib.layoutCheck(pr);
+    if (!lc.ok) return { ok: false, errors: lc.errors };
+    const html = kind === "calibration" ? printHtml.buildCalibrationHtml(pr) : printHtml.buildSampleHtml(pr);
+    const r = await htmlToPdf(html);
+    if (!r.ok) return r;
+    const out = path.join(exportDir(), (kind === "calibration" ? "试印校准_" : "示例拼版_") + tsStamp() + ".pdf");
+    try { fs.writeFileSync(out, r.buf); } catch (er) { return { ok: false, error: "写入失败：" + (er.message || er) }; }
+    let opened = false;
+    if (!payload || payload.open !== false) {
+      try { const msg = await shell.openPath(out); opened = !msg; } catch (er) {}
+    }
+    return { ok: true, path: out, opened, size: r.buf.length };
+  });
+
+  /* ---------- 票据箱（v0.2）：投递 → 四道关 → 三色出口 ---------- */
+  ipcMain.handle("inbox:list", () => inbox.listInbox(profileDir()));
+
+  ipcMain.handle("inbox:pick", async () => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再投递票据" };
+    let paths = null;
+    // 仅供自动化联调：设置 PDZ_TEST_PICK（多个路径用 | 分隔）时不弹文件框，直接按这些路径投递
+    if (process.env.PDZ_TEST_PICK) {
+      paths = String(process.env.PDZ_TEST_PICK).split("|").filter(Boolean);
+    } else {
+      const opts = {
+        title: "投递票据（可多选）",
+        filters: [{ name: "票据文件", extensions: ["pdf", "jpg", "jpeg", "png", "bmp"] }],
+        properties: ["openFile", "multiSelections"]
+      };
+      const parent = win || BrowserWindow.getFocusedWindow() || null;
+      const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+      if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
+      paths = r.filePaths;
+    }
+    return inbox.importFiles(profileDir(), prof, paths);
+  });
+
+  ipcMain.handle("inbox:new", () => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再手填票据" };
+    return inbox.createEmpty(profileDir(), prof);
+  });
+
+  ipcMain.handle("inbox:save", (e, payload) => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体）" };
+    return inbox.saveTicket(profileDir(), prof, payload);
+  });
+
+  ipcMain.handle("inbox:decide", (e, payload) => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体）" };
+    return inbox.decide(profileDir(), prof, payload);
+  });
+
+  ipcMain.handle("inbox:open", async (e, id) => {
+    const r = inbox.loadInbox(profileDir());
+    const t = (r.tickets || []).find((x) => x.id === id);
+    const file = inbox.filePathOf(profileDir(), t);
+    if (!file || !fs.existsSync(file)) return { ok: false, error: "这张票没有原始文件，或文件已不在了" };
+    const msg = await shell.openPath(file);
+    return msg ? { ok: false, error: msg } : { ok: true };
+  });
+
+  /* ---------- 打印管家（v0.2）：已入账票据按「空间 + 批次」拼成 A4 横向 2×2 ---------- */
+  ipcMain.handle("print:batches", () => {
+    const r = inbox.loadInbox(profileDir());
+    if (r.ok === false) return { ok: false, errors: r.errors, batches: [] };
+    return { ok: true, batches: printButler.buckets(r.tickets || []) };
+  });
+
+  ipcMain.handle("print:impose", async (e, payload) => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再拼版打印" };
+    const space = payload && payload.space, month = payload && payload.month;
+    if (!space || !month) return { ok: false, error: "先选要打印的空间和批次（月份）" };
+    const r = inbox.loadInbox(profileDir());
+    if (r.ok === false) return { ok: false, errors: r.errors };
+    const name = "票据拼版_" + (space === "personal" ? "个人报销" : space === "company" ? "一人公司" : space) + "_" + month + "_" + tsStamp() + ".pdf";
+    const out = path.join(exportDir(), name);
+    const res = await printButler.impose({
+      profile: prof, tickets: r.tickets || [], space, month, outFile: out,
+      getBytes: (t) => { const f = inbox.filePathOf(profileDir(), t); return f && fs.existsSync(f) ? fs.readFileSync(f) : null; },
+      frameToPdf: (html) => htmlToPdf(html)
+    });
+    if (!res.ok) return res;
+    let opened = false;
+    if (!payload || payload.open !== false) {
+      try { const msg = await shell.openPath(res.path); opened = !msg; } catch (er) {}
+    }
+    return Object.assign({}, res, { opened });
+  });
+
+  /* ---------- 账本（v0.2）：已入账票据台账 + 导出 Excel 明细表 ---------- */
+  ipcMain.handle("ledger:list", (e, payload) => {
+    const r = inbox.loadInbox(profileDir());
+    if (r.ok === false) return { ok: false, errors: r.errors, rows: [], summary: null, months: [], spaces: [] };
+    const f = payload || {};
+    const space = f.space === "company" ? "company" : "personal"; // 两空间分开看，不接受「混合/全部空间」
+    const month = f.month && f.month !== "all" ? String(f.month) : "all";
+    return ledger.list(r.tickets || [], { space, month });
+  });
+
+  ipcMain.handle("ledger:export", async (e, payload) => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再导出明细表" };
+    const r = inbox.loadInbox(profileDir());
+    if (r.ok === false) return { ok: false, errors: r.errors };
+    const space = payload && payload.space === "company" ? "company" : "personal";
+    const month = payload && payload.month && payload.month !== "all" ? String(payload.month) : "all";
+    const res = ledger.list(r.tickets || [], { space, month });
+    if (!res.rows.length) return { ok: false, error: "这个范围还没有已入账的票据，没有能导出的明细" };
+    const spaceLabel = ledger.spaceName(space);
+    const monthLabel = month === "all" ? "全部" : month;
+    const x = ledger.toXlsx(res.rows, { spaceName: spaceLabel, monthLabel });
+    const out = path.join(exportDir(), "费用明细表_" + spaceLabel + "_" + monthLabel + "_" + tsStamp() + ".xlsx");
+    try { fs.writeFileSync(out, x.buffer); } catch (er) { return { ok: false, error: "写入失败：" + String((er && er.message) || er) }; }
+    let opened = false;
+    if ((!payload || payload.open !== false) && !process.env.PDZ_TEST_NO_OPEN) {
+      try { const msg = await shell.openPath(out); opened = !msg; } catch (er) {}
+    }
+    return { ok: true, path: out, opened, rows: res.rows.length, total: res.summary.total, size: x.buffer.length };
+  });
+
+  /* ---------- 对账（v0.2）：一人公司流水佐证 + 手填待佐证；个人报销票据×行程核对 ---------- */
+  ipcMain.handle("reconcile:get", () => {
+    const r = reconcile.loadState(profileDir());
+    const inboxR = inbox.loadInbox(profileDir());
+    const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    return {
+      ok: r.ok,
+      errors: r.errors || (inboxR.errors || []),
+      company: reconcile.companyView(r.state, tickets, reconcile.todayStr()),
+      personal: reconcile.personalView(r.state, tickets, reconcile.todayStr())
+    };
+  });
+
+  ipcMain.handle("reconcile:manual", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const add = reconcile.addManual(r.state, payload, { today: reconcile.todayStr() });
+    if (!add.ok) return add;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    const inboxR = inbox.loadInbox(profileDir());
+    return Object.assign({ ok: true, manual: add.manual, confirmed: add.confirmed },
+      { company: reconcile.companyView(saved.state, inboxR.ok === false ? [] : (inboxR.tickets || []), reconcile.todayStr()) });
+  });
+
+  ipcMain.handle("reconcile:trip", (e, payload) => {
+    const r = reconcile.loadState(profileDir());
+    if (r.ok === false) return r;
+    const inboxR = inbox.loadInbox(profileDir());
+    const tickets = inboxR.ok === false ? [] : (inboxR.tickets || []);
+    const add = reconcile.addTrip(r.state, payload, tickets);
+    if (!add.ok) return add;
+    const saved = reconcile.saveState(profileDir(), r.state);
+    if (!saved.ok) return saved;
+    return { ok: true, trip: add.trip, personal: reconcile.personalView(saved.state, tickets, reconcile.todayStr()) };
+  });
+
+  ipcMain.handle("reconcile:pick", async () => {
+    let file = process.env.PDZ_TEST_PICK || ""; // 仅供自动化联调，正式版不会设置
+    if (!file) {
+      const opts = {
+        title: "选择最新银行流水（xlsx / csv）",
+        filters: [{ name: "银行流水", extensions: ["xlsx", "csv", "txt"] }],
+        properties: ["openFile"]
+      };
+      const parent = win || BrowserWindow.getFocusedWindow() || null;
+      const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+      if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+      file = r.filePaths[0];
+    }
+    let buf;
+    try { buf = fs.readFileSync(file); } catch (er) { return { ok: false, error: "读不了这个文件：" + (er.message || er) }; }
+    if (buf.length > 40 * 1024 * 1024) return { ok: false, error: "这份流水超过 40MB，请先按月份拆分再导入" };
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const res = reconcile.importStatement(st.state, { buf, fileName: path.basename(file), today: reconcile.todayStr() });
+    if (!res.ok) return res;
+    // 原流水只读取证：按内容指纹另存一份只读副本，不改动原文件
+    const fp = res.batch.fingerprint;
+    const ext = path.extname(file).toLowerCase() || ".xlsx";
+    const archiveDir = path.join(profileDir(), "reconcile_files");
+    try {
+      fs.mkdirSync(archiveDir, { recursive: true });
+      const dst = path.join(archiveDir, fp + ext);
+      if (!fs.existsSync(dst)) fs.writeFileSync(dst, buf);
+    } catch (er) {}
+    const saved = reconcile.saveState(profileDir(), st.state);
+    if (!saved.ok) return saved;
+    const inboxR = inbox.loadInbox(profileDir());
+    return Object.assign({ ok: true, added: res.added, skipped: res.skipped, batch: res.batch, confirmed: res.confirmed },
+      { company: reconcile.companyView(saved.state, inboxR.ok === false ? [] : (inboxR.tickets || []), reconcile.todayStr()) });
+  });
+
+  ipcMain.handle("reconcile:export", async (e, payload) => {
+    const st = reconcile.loadState(profileDir());
+    if (st.ok === false) return st;
+    const inboxR = inbox.loadInbox(profileDir());
+    const view = reconcile.companyView(st.state, inboxR.ok === false ? [] : (inboxR.tickets || []), reconcile.todayStr());
+    if (!view.evidence.canExport) return { ok: false, error: "按 R39：流水佐证条缺项（指纹/最新交易日/导入时间），这份对账表不能导出" };
+    const x = reconcile.exportXlsx(view, { spaceName: "一人公司", sheetName: "一人公司对账表" });
+    const out = path.join(exportDir(), "对账表_一人公司_" + tsStamp() + ".xlsx");
+    try { fs.writeFileSync(out, x.buffer); } catch (er) { return { ok: false, error: "写入失败：" + String((er && er.message) || er) }; }
+    let opened = false;
+    if ((!payload || payload.open !== false) && !process.env.PDZ_TEST_NO_OPEN) {
+      try { const msg = await shell.openPath(out); opened = !msg; } catch (er) {}
+    }
+    return { ok: true, path: out, opened, size: x.buffer.length };
+  });
+
+  /* ---------- 报表（v0.2）：月度汇总 + 费用分类占比；一人公司带流水佐证条，个人报销按报销单/行程/票据汇总 ---------- */
+  ipcMain.handle("report:get", (e, payload) => {
+    const inboxR = inbox.loadInbox(profileDir());
+    if (inboxR.ok === false) return { ok: false, errors: inboxR.errors || [] };
+    const recR = reconcile.loadState(profileDir());
+    const space = payload && payload.space === "company" ? "company" : "personal";
+    const month = payload && payload.month && payload.month !== "all" ? String(payload.month) : "all";
+    return report.build(inboxR.tickets || [], recR.ok === false ? reconcile.emptyState() : recR.state,
+      { space, month, today: reconcile.todayStr() });
+  });
+
+  ipcMain.handle("report:export", async (e, payload) => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再导出报表" };
+    const inboxR = inbox.loadInbox(profileDir());
+    if (inboxR.ok === false) return { ok: false, errors: inboxR.errors || [] };
+    const recR = reconcile.loadState(profileDir());
+    const space = payload && payload.space === "company" ? "company" : "personal";
+    const month = payload && payload.month && payload.month !== "all" ? String(payload.month) : "all";
+    const data = report.build(inboxR.tickets || [], recR.ok === false ? reconcile.emptyState() : recR.state,
+      { space, month, today: reconcile.todayStr() });
+    const hasManual = !!(data.company && data.company.totals && ((data.company.totals.confirmed_count || 0) + (data.company.totals.pending_count || 0)) > 0);
+    if (!data.summary.count && !hasManual) {
+      return { ok: false, error: "这个范围还没有已入账的票据，也没有未收/待付记录，没有能导出的报表" };
+    }
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    const genAt = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    const x = report.toXlsx(data, { generatedAt: genAt });
+    const monthLabel = month === "all" ? "全部" : month;
+    const out = path.join(exportDir(), "月度报表_" + data.spaceName + "_" + monthLabel + "_" + tsStamp() + ".xlsx");
+    try { fs.writeFileSync(out, x.buffer); } catch (er) { return { ok: false, error: "写入失败：" + String((er && er.message) || er) }; }
+    let opened = false;
+    if ((!payload || payload.open !== false) && !process.env.PDZ_TEST_NO_OPEN) {
+      try { const msg = await shell.openPath(out); opened = !msg; } catch (er) {}
+    }
+    return { ok: true, path: out, opened, count: data.summary.count, total: data.summary.total, size: x.buffer.length };
+  });
+}
+
+/* ------------------------------ 配置层 / 打印页的小工具 ------------------------------ */
+function profileDir() {
+  return app.getPath("userData");
+}
+
+// 当前生效配置；没配置或配置坏了返回 null（票据箱/打印等业务操作都要求先有配置）
+function currentProfile() {
+  const r = profileStore.loadProfile(profileDir());
+  if (r && r.ok && r.profile) return r.profile;
+  return null;
+}
+
+function exportDir() {
+  const d = path.join(app.getPath("userData"), "exports");
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+}
+
+function tsStamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return "" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
+// 隐藏窗口加载打印页 HTML → printToPDF（A4 横向、零边距、按 CSS 尺寸 297×210mm 出页）
+async function htmlToPdf(html) {
+  const file = path.join(app.getPath("temp"), "piaodazi-print-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".html");
+  let w = null;
+  try {
+    fs.writeFileSync(file, html, "utf8");
+    w = new BrowserWindow({
+      show: false,
+      width: 1123,
+      height: 794,
+      webPreferences: { sandbox: false, contextIsolation: true, nodeIntegration: false }
+    });
+    await w.loadFile(file);
+    const buf = await w.webContents.printToPDF({
+      landscape: true,
+      pageSize: "A4",
+      printBackground: true,
+      margins: { top: 0, bottom: 0, left: 0, right: 0 },
+      preferCSSPageSize: true,
+      displayHeaderFooter: false
+    });
+    return { ok: true, buf };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e).slice(0, 200) };
+  } finally {
+    try { if (w) w.destroy(); } catch (e) {}
+    try { fs.unlinkSync(file); } catch (e) {}
+  }
 }
 
 if (gotLock) {

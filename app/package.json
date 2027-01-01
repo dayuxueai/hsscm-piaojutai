@@ -1,7 +1,7 @@
 {
   "name": "piaodazi",
   "productName": "票搭子",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "票搭子（汉塑供应链智能体-票据台）：本地票据、流水与报销工作台（Windows 桌面版）——有搭子，不费事。",
   "author": "汉塑供应链智能体-票据台",
   "license": "UNLICENSED",
@@ -9,7 +9,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win --x64 --publish never"
+    "dist": "node check_generic.js && electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.8.3",
@@ -27,6 +27,16 @@
       "main.js",
       "preload.js",
       "config.js",
+      "presets.js",
+      "profile.js",
+      "profile_store.js",
+      "print_html.js",
+      "print_butler.js",
+      "inbox.js",
+      "ledger.js",
+      "reconcile.js",
+      "report.js",
+      "xlsx.js",
       "renderer/**/*",
       "assets/icon.ico"
     ],
@@ -54,5 +64,8 @@
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico"
     }
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
   }
 }

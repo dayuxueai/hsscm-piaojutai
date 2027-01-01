@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.1.4",
-    "title": "验证码激活、设密码、登录都通了：登录后本机记住 7 天",
+    "version": "0.2.0",
+    "title": "v0.2 客户端六大功能一次到位：配置向导、票据箱、打印管家、账本、对账、报表",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },

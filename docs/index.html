@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.1.4</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.0</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -253,8 +253,8 @@
       <div class="feat"><div class="n">02</div><h3>去重靠指纹</h3><p>发票号码是天然主键。重复票进不来，不靠你细心。</p></div>
       <div class="feat"><div class="n">03</div><h3>双向对账</h3><p>与税务端取得的发票清单做差集：税务有账上没有是漏了，账上有税务没有是没开票或错票。</p></div>
       <div class="feat"><div class="n">04</div><h3>未收 / 待付 / 待补票</h3><p>配上银行流水，钱有没有到、该付的有没有付、缺哪张票，一张表说清楚。</p></div>
-      <div class="feat"><div class="n">05</div><h3>打印管家</h3><p>A4 横向四等分，发票右下对齐，右上留粘贴位；驱动只做检测，就绪了不再打扰。</p></div>
-      <div class="feat"><div class="n">06</div><h3>两个空间</h3><p>差旅报销（个人）与一人公司（公账）各记各账，切换要重新确认绑定，绝不串账。</p></div>
+      <div class="feat"><div class="n">05</div><h3>打印管家</h3><p>A4 横向四等分，发票右下对齐（票面宽 100mm），左上留 25×15mm 粘贴位；驱动只做检测，就绪了不再打扰。</p></div>
+      <div class="feat"><div class="n">06</div><h3>两个空间</h3><p>「个人报销」与「一人公司」两套账各记各的，不混账、不互相引用；两个空间均固定名称，配置驱动。</p></div>
     </div>
   </div>
 </section>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.1.4</h3>
+        <h3>票搭子 v0.2.0</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.1.4.exe</li>
-          <li><b>大小</b>　约 101.3 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">ffba6e3b5195b42ce86b6b89aa0417fe705e1de0c4082fb36cabb59ec68d6fdc</span></li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.0.exe</li>
+          <li><b>大小</b>　约 104.3 MB</li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">8a42b9fc931a3e68cc7463c89bfbd063c8d1db5a5fba372f5224f80131eaefa5</span></li>
         </ul>
       </div>
       <div>
@@ -298,6 +298,17 @@
       <p class="sec-p">打开软件时，它会读一次公告文件：有新版就有更新条，没有就显示「已是最新版本」。不用重新下载整个软件。</p>
     </div>
     <div class="log">
+      <div class="log-row">
+        <div class="log-v">v0.2.0<small>2027-01-01</small></div>
+        <ul>
+          <li>配置向导：首次启动 5 步——导入/新建配置包、认门、主体建档（税号实时校验）、票种与置顶用途、打印模板确认 + 试印校准页/示例拼版；两空间固定叫「个人报销」「一人公司」</li>
+          <li>票据箱：投递发票 PDF / 照片 → 四道关（主体路由、指纹去重、归类、闭环核验）→ 三色出口：绿直接入账、黄待认领、红进处理清单</li>
+          <li>打印管家：已入账票据按「空间 + 批次」出 A4 横向 2×2 拼版 PDF，票面宽 100mm 右下对齐、左上留 25×15mm 粘贴位、左下角标与明细表同序号</li>
+          <li>账本：一行一票的已入账台账，按空间分开看，一键导出《费用明细表》Excel</li>
+          <li>对账：一人公司导入银行流水做佐证（未收/待付手填只算「待佐证」，流水匹配到才转「已确认」）；个人报销做票据 × 行程核对</li>
+          <li>报表：月度汇总 + 费用分类占比（整页只 1 个图），可导出月度报表 Excel；新图标（扁平活页环）随包生效</li>
+        </ul>
+      </div>
       <div class="log-row">
         <div class="log-v">v0.1.4<small>2027-01-01</small></div>
         <ul>

@@ -111,7 +111,178 @@
   .ws-grid .m span{display:block;font-size:12px;color:#8A93A0;line-height:1.6}
   .ws-grid .m em{display:inline-block;font-style:normal;font-size:11px;color:#8A93A0;background:#EEF1F4;border-radius:4px;padding:2px 6px;margin-top:8px}
   .ws-note{margin:16px 0 10px;padding:12px 14px;border:1px solid #E1E6EC;border-radius:11px;background:#F8FAFC;font-size:12.5px;color:#5A6470;line-height:1.7}
-  .ws-foot{padding:12px 22px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .ws-foot{padding:12px 22px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  /* ===== v0.2 配置向导 / 工作台配置区 ===== */
+  .wiz{padding:22px 24px 20px}
+  .wiz-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .wiz-k{font-size:12px;color:#8A93A0;letter-spacing:.5px}
+  .wiz-h{margin:4px 0 0;font-size:19px;font-weight:600}
+  .steps{display:flex;gap:6px;margin:12px 0 16px}
+  .steps i{flex:1;height:4px;border-radius:2px;background:#E6EAEE}
+  .steps i.on{background:#24425F}
+  .steps i.done{background:#8FA9BF}
+  .wiz-pane h3{margin:0 0 6px;font-size:15px;font-weight:600}
+  .wiz-pane p.sub{margin:0 0 12px;font-size:12.5px;color:#6B7480;line-height:1.75}
+  .wiz-foot{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid #EEF1F4}
+  .wiz-foot .grow{flex:1}
+  .wiz-msg{margin:10px 0 0;font-size:12.5px;line-height:1.65;color:#5A6470;word-break:break-all}
+  .wiz-msg.err{color:#B42318}
+  .wiz-msg.ok{color:#2F6F5E}
+  .wiz-msg ul{margin:4px 0 0;padding-left:18px}
+  .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sg-card{border:1px solid #DCE1E7;border-radius:12px;padding:13px 14px;cursor:pointer;background:#fff;display:block}
+  .sg-card.on{border-color:#24425F;background:#F5F8FB}
+  .sg-card b{display:flex;align-items:center;font-size:14px;margin:0 0 4px}
+  .sg-card b input{margin:0 7px 0 0}
+  .sg-card span{display:block;font-size:12px;color:#7A8492;line-height:1.65}
+  .ent{border:1px solid #E3E7EB;border-radius:12px;padding:14px 14px 8px;margin-bottom:12px;background:#FBFCFD}
+  .ent > b{display:block;font-size:13.5px;margin-bottom:2px}
+  .ent > span.lb{display:block;font-size:12px;color:#8A93A0;margin-bottom:10px;line-height:1.6}
+  .fld{margin-bottom:10px}
+  .fld label{display:block;font-size:12px;color:#4A525C;margin-bottom:4px}
+  .fld input{width:100%;height:34px;border:1px solid #D8DEE5;border-radius:8px;padding:0 10px;font-family:inherit;font-size:13px;color:#16181B;background:#fff;outline:none}
+  .fld input:focus{border-color:#24425F}
+  .fld small{display:block;margin-top:4px;font-size:11.5px;color:#8A93A0;line-height:1.5}
+  .fld.ok small{color:#2F6F5E}
+  .fld.err small{color:#B42318}
+  .fld-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bank-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+  .bank-row input{height:34px;border:1px solid #D8DEE5;border-radius:8px;padding:0 10px;font-family:inherit;font-size:13px;outline:none;width:100%;background:#fff}
+  .mini-btn{border:0;background:none;color:#24425F;font-family:inherit;font-size:12px;cursor:pointer;padding:4px 2px}
+  .mini-btn:hover{text-decoration:underline}
+  .mini-btn.del{color:#9A4A3F}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .chip{border:1px solid #D6DCE3;background:#fff;color:#3E4652;font-family:inherit;font-size:12px;border-radius:999px;padding:4px 10px;cursor:pointer;line-height:1.5}
+  .chip.on{border-color:#24425F;background:#24425F;color:#fff}
+  .chip-box{max-height:140px;overflow:auto;border:1px solid #E3E7EB;border-radius:10px;padding:8px 8px 3px;background:#FBFCFD;margin-bottom:6px}
+  .chip-box .chip{margin:0 5px 5px 0}
+  .wiz-sub{font-size:12.5px;font-weight:600;margin:12px 0 4px}
+  .wiz-sub small{font-weight:400;color:#8A93A0;font-size:11.5px;margin-left:6px}
+  .sum{border:1px solid #E3E7EB;border-radius:12px;background:#FBFCFD;padding:12px 14px;font-size:12.5px;line-height:1.95;color:#3E4652}
+  .sum b{color:#16181B}
+  .ws-space{display:block;border:1px solid #E6EAEE;border-radius:12px;padding:12px 14px;background:#FAFBFC}
+  .ws-space .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ws-space b{font-size:13.5px}
+  .ws-space .tag{font-size:11px;border-radius:4px;padding:2px 6px;background:#E8F1EC;color:#2F6F5E;flex:none}
+  .ws-space .tag.off{background:#EEF1F4;color:#8A93A0}
+  .ws-space p{margin:5px 0 0;font-size:12px;color:#6B7480;line-height:1.7;word-break:break-all}
+  /* ===== v0.2 票据箱 ===== */
+  .ibx{margin-top:16px;border:1px solid #E6EAEE;border-radius:12px;padding:14px 14px 12px;background:#fff}
+  .ibx-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .ibx-hd b{font-size:14px}
+  .ibx-hd span{font-size:11.5px;color:#8A93A0}
+  .ibx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .ibx-filters{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+  .ibx-f{border:1px solid #D6DCE3;background:#fff;border-radius:999px;font-family:inherit;font-size:11.5px;padding:3px 9px;cursor:pointer;color:#4A525C}
+  .ibx-f.on{border-color:#24425F;background:#24425F;color:#fff}
+  .ibx-empty{margin:12px 0 2px;font-size:12px;color:#8A93A0;line-height:1.7}
+  .ibx-msg{margin:8px 0 0;font-size:12.5px;line-height:1.65;color:#5A6470;word-break:break-all}
+  .ibx-msg.err{color:#B42318}
+  .ibx-msg.ok{color:#2F6F5E}
+  .ibx-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .ibx-row{border:1px solid #E6EAEE;border-radius:10px;padding:10px 12px;background:#FAFBFC}
+  .ibx-row.red{border-left:3px solid #B42318}
+  .ibx-row.yellow{border-left:3px solid #C99A2E}
+  .ibx-row.green{border-left:3px solid #2F6F5E}
+  .ibx-row.off{opacity:.6;border-left:3px solid #B8C0C8}
+  .ibx-r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ibx-r1 b{font-size:13px}
+  .ibx-r1 .amt{font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto}
+  .ibx-badge{font-size:11px;border-radius:4px;padding:1px 6px;background:#EEF1F4;color:#5A6470}
+  .ibx-badge.red{background:#FBEAE7;color:#B42318}
+  .ibx-badge.yellow{background:#FBF3E0;color:#8A6A1A}
+  .ibx-badge.green{background:#E8F1EC;color:#2F6F5E}
+  .ibx-meta{font-size:11.5px;color:#8A93A0;margin-top:4px;line-height:1.6;word-break:break-all}
+  .ibx-rules{margin-top:6px;display:flex;flex-direction:column;gap:3px}
+  .ibx-rule{font-size:12px;line-height:1.6;color:#5A6470}
+  .ibx-rule i{font-style:normal;font-weight:600;margin-right:4px}
+  .ibx-rule.red i{color:#B42318}
+  .ibx-rule.yellow i{color:#8A6A1A}
+  .ibx-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .ibx-acts .mini-btn{border:1px solid #DCE1E7;border-radius:7px;padding:4px 10px;background:#fff}
+  .ibx-acts .mini-btn.danger{color:#B42318;border-color:#EFCFC9}
+  .ibx-editor{margin-top:10px;border:1px solid #D6DEE6;border-radius:12px;background:#F8FAFC;padding:12px 14px 10px}
+  .ibx-editor h4{margin:0 0 2px;font-size:13.5px}
+  .ibx-editor .sub{font-size:11.5px;color:#8A93A0;margin:0 0 8px;line-height:1.6}
+  .ibx-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .ibx-grid .full{grid-column:1/-1}
+  .ibx-grid label{display:block;font-size:11.5px;color:#4A525C;margin-bottom:3px}
+  .ibx-grid input,.ibx-grid select{width:100%;height:32px;border:1px solid #D8DEE5;border-radius:8px;padding:0 9px;font-family:inherit;font-size:12.5px;background:#fff;outline:none;color:#16181B}
+  .ibx-grid input:focus,.ibx-grid select:focus{border-color:#24425F}
+  .ibx-grid small{display:block;font-size:11px;color:#8A93A0;margin-top:2px}
+  /* ===== v0.2 打印管家 ===== */
+  .prt-lb{font-size:12px;color:#4A525C}
+  .prt-sel{height:32px;border:1px solid #D8DEE5;border-radius:8px;padding:0 8px;font-family:inherit;font-size:12.5px;background:#fff;color:#16181B;outline:none;max-width:100%}
+  .prt-sel:focus{border-color:#24425F}
+  .prt-go{border:1px solid #24425F!important;background:#24425F!important;color:#fff!important;border-radius:7px;padding:5px 12px!important;font-family:inherit;font-size:12.5px;cursor:pointer}
+  .prt-go:disabled{opacity:.6;cursor:default}
+  /* ===== v0.2 账本 ===== */
+  .led-seg{display:inline-flex;border:1px solid #D6DCE3;border-radius:8px;overflow:hidden}
+  .led-seg button{border:0;background:#fff;font-family:inherit;font-size:12px;padding:5px 11px;cursor:pointer;color:#4A525C}
+  .led-seg button+button{border-left:1px solid #D6DCE3}
+  .led-seg button.on{background:#24425F;color:#fff}
+  .led-seg button:disabled{color:#B8C0C8;cursor:default}
+  .led-tbl-wrap{overflow-x:auto;margin-top:8px}
+  .led-tbl{width:100%;border-collapse:collapse;font-size:12px}
+  .led-tbl th{text-align:left;font-weight:600;color:#5A6470;padding:5px 6px;border-bottom:1px solid #E6EAEE;font-size:11.5px;white-space:nowrap}
+  .led-tbl td{padding:5px 6px;border-bottom:1px solid #F0F2F5;vertical-align:top;line-height:1.55;color:#2B3138;word-break:break-all}
+  .led-tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .led-tbl td.seq{font-weight:600}
+  .led-tbl td.muted{color:#8A93A0}
+  .led-tbl tr.led-grp td{background:#F7F9FB;font-weight:600;color:#4A525C;padding:6px;border-bottom:1px solid #E6EAEE}
+  .led-tbl .tag{display:inline-block;font-size:10.5px;line-height:1.5;border-radius:4px;padding:0 5px;margin-left:4px;background:#FBF3E0;color:#8A6A1A;white-space:nowrap}
+  .led-tbl .tag-gray{background:#EEF1F4;color:#6B7480}
+  /* ===== v0.2 对账 ===== */
+  .rcv-ev{border:1px solid #DDE4EC;border-radius:10px;background:#F8FAFC;padding:10px 12px;margin-top:10px}
+  .rcv-evrow{display:flex;gap:10px;font-size:12px;line-height:1.7;color:#3E4652;margin-bottom:3px}
+  .rcv-evrow b{flex:none;width:34px;color:#5A6470;font-weight:600}
+  .rcv-evrow span{min-width:0;word-break:break-all}
+  .rcv-alert{margin:10px 0 0;border-radius:8px;padding:8px 11px;font-size:12px;line-height:1.6}
+  .rcv-alert.yellow{background:#FBF3E0;color:#8A6A1A;border:1px solid #EED9A8}
+  .rcv-alert.red{background:#FBEAE7;color:#B42318;border:1px solid #EFCFC9}
+  .rcv-alert.gray{background:#F2F4F6;color:#5A6470;border:1px solid #E3E7EB}
+  .rcv-alert b{margin-right:4px;font-weight:600}
+  .rcv-form{margin-top:12px;border:1px solid #D6DEE6;border-radius:12px;background:#F8FAFC;padding:12px 14px 10px}
+  .rcv-form-hd{font-size:13.5px;font-weight:600;margin-bottom:8px}
+  .rcv-form-hd small{font-weight:400;color:#8A93A0;font-size:11.5px;margin-left:6px}
+  .rcv-sub{font-size:12.5px;font-weight:600;color:#3E4652;margin:16px 0 6px}
+  .rcv-foot{margin-top:10px;padding:8px 10px;border-radius:8px;background:#F7F9FB;font-size:12px;color:#4A525C;font-variant-numeric:tabular-nums}
+  .rcv-warn-txt{color:#B42318}
+  .rcv-trip{border:1px solid #E6EAEE;border-radius:10px;padding:9px 12px;margin-top:8px;background:#FAFBFC}
+  .rcv-trip .ibx-r1 b{font-size:12.5px}
+  .rcv-trip .ibx-r1 .amt{font-weight:600;font-variant-numeric:tabular-nums}
+  .rcv-tbl td{word-break:normal;overflow-wrap:anywhere}
+  .rcv-tbl td b{font-weight:600}
+  .rcv-tbl .ibx-badge{display:inline-block;margin-top:2px}
+
+  /* ===== v0.2 报表 ===== */
+  .rep-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-top:10px}
+  .rep-kpi{border:1px solid #E6EAEE;border-radius:10px;background:#FAFBFC;padding:9px 11px;min-width:0}
+  .rep-kpi span{display:block;font-size:11px;color:#8A93A0}
+  .rep-kpi b{display:block;font-size:17px;font-weight:600;color:#1D3550;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rep-kpi small{display:block;font-size:10.5px;color:#8A93A0;margin-top:2px;line-height:1.5}
+  .rep-two{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .rep-col{border:1px solid #E6EAEE;border-radius:10px;background:#fff;padding:9px 11px;min-width:0}
+  .rep-col h5{margin:0;font-size:11px;font-weight:600;color:#5A6470}
+  .rep-col b{display:block;font-size:15px;font-weight:600;color:#1D3550;font-variant-numeric:tabular-nums;margin-top:3px}
+  .rep-col small{display:block;font-size:10.5px;color:#8A93A0;margin-top:2px;line-height:1.5}
+  .rep-col.conf{border-left:3px solid #2F6F5E}
+  .rep-col.warn{border-left:3px solid #C99A2E}
+  .rep-chart{display:flex;gap:16px;align-items:center;margin-top:6px;border:1px solid #E6EAEE;border-radius:10px;padding:12px 14px;background:#fff;flex-wrap:wrap}
+  .rep-chart svg{flex:none}
+  .rep-legend{flex:1;min-width:210px;display:flex;flex-direction:column;gap:4px}
+  .rep-lg{display:flex;align-items:center;gap:7px;font-size:12px;color:#3E4652;min-width:0}
+  .rep-lg i{width:9px;height:9px;border-radius:3px;flex:none}
+  .rep-lg span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rep-lg small{color:#8A93A0;width:48px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+  .rep-lg em{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums;color:#1D3550;font-weight:600;flex:none}
+  .rep-badge{display:inline-block;font-size:10px;line-height:1.5;padding:0 5px;border-radius:4px;margin-left:5px;vertical-align:middle}
+  .rep-badge.yellow{background:#FBF3E0;color:#8A6A1A}
+  .rep-badge.red{background:#FBEAE7;color:#B42318}
+  .rep-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .rep-warnrow td{background:#FBF7EC}
+  @media (max-width:560px){.rep-two{grid-template-columns:1fr}.rep-grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -123,7 +294,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.1.4</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.0</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -218,6 +389,84 @@
     </div>
   </div>
 
+  <!-- ============ 首次启动向导（v0.2 配置驱动，5 步） ============ -->
+  <div class="card" id="setupCard" hidden>
+    <div class="wiz">
+      <div class="wiz-top">
+        <div>
+          <div class="wiz-k">票搭子 · 配置向导</div>
+          <h2 class="wiz-h" id="wizTitle">首次启动向导</h2>
+        </div>
+        <button type="button" class="head-link" data-act="wiz-cancel">先跳过</button>
+      </div>
+      <div class="steps" id="wizSteps"><i></i><i></i><i></i><i></i><i></i></div>
+
+      <div class="wiz-pane" id="wizStep1">
+        <h3>第 1 步 / 共 5 步 · 欢迎</h3>
+        <p class="sub">票搭子靠「配置」适配每家公司：主体档案、票种、常用用途、打印模板都存在你自己的配置里，程序里不带任何一家公司的名字。<br>手里有一份配置包（.json）就直接导入；没有就从通用预设开始，几分钟填完。</p>
+        <div class="apply-actions">
+          <button type="button" class="btn-ok" data-act="wiz-import">导入配置包（.json）</button>
+          <button type="button" class="btn-ghost" data-act="wiz-new">我是新用户，从通用预设开始</button>
+        </div>
+        <div id="wizExisting" hidden style="margin-top:14px">
+          <p class="wiz-sub">当前配置</p>
+          <p class="sub" id="wizExistingText" style="margin-bottom:8px"></p>
+          <button type="button" class="btn-ghost" data-act="wiz-edit-current">继续修改当前配置</button>
+        </div>
+        <p class="wiz-msg" id="wizMsg1"></p>
+      </div>
+
+      <div class="wiz-pane" id="wizStep2" hidden>
+        <h3>第 2 步 / 共 5 步 · 认门</h3>
+        <p class="sub">票搭子有两扇门，名字固定：「个人报销」「一人公司」。你用得上哪扇就开哪扇，至少开一扇；两扇门的资料各填各的，互不代填。</p>
+        <div class="sg">
+          <label class="sg-card" id="sgCard-personal"><b><input type="checkbox" id="sg-personal">个人报销</b><span>向任职公司报销差旅费、招待费等个人垫付的费用（没有银行流水）。</span></label>
+          <label class="sg-card" id="sgCard-company"><b><input type="checkbox" id="sg-company">一人公司</b><span>自己公司 / 一人公司的账：垫付费用报销 + 往来进销存（有银行流水）。</span></label>
+        </div>
+        <p class="wiz-msg" id="wizMsg2"></p>
+      </div>
+
+      <div class="wiz-pane" id="wizStep3" hidden>
+        <h3>第 3 步 / 共 5 步 · 主体建档</h3>
+        <p class="sub">给启用的每扇门填它自己的主体。带 * 的必填（税号填完自动校验校验位）；开户行、账号可以以后再补，开专票时才用得上。</p>
+        <div id="wizEntities"></div>
+        <p class="wiz-msg" id="wizMsg3"></p>
+      </div>
+
+      <div class="wiz-pane" id="wizStep4" hidden>
+        <h3>第 4 步 / 共 5 步 · 票种与用途清单</h3>
+        <p class="sub">票种决定票据箱里的分类；「置顶用途」是最常点的前几个，其余留在词表里备选。先沿用通用预设、以后再改也行。</p>
+        <p class="wiz-sub">票种<small>点一下加入或移出</small></p>
+        <div class="chips" id="wizTicketTypes"></div>
+        <div class="apply-actions" style="margin-top:0">
+          <input type="text" id="wizTicketNew" placeholder="加一个自己的票种，比如：医疗票" maxlength="12" style="flex:1;height:34px;border:1px solid #D8DEE5;border-radius:8px;padding:0 10px;font-family:inherit;font-size:13px;outline:none;background:#fff">
+          <button type="button" class="btn-ghost" data-act="wiz-ticket-add">添加票种</button>
+        </div>
+        <div id="wizTopWrap"></div>
+        <p class="wiz-sub">备注（详情）最多写多少字<small>默认 80 字，格式「用途-对象-期间」</small></p>
+        <div class="fld" style="max-width:170px"><input type="number" id="wizNoteMax" min="10" max="200" step="1"></div>
+        <p class="wiz-msg" id="wizMsg4"></p>
+      </div>
+
+      <div class="wiz-pane" id="wizStep5" hidden>
+        <h3>第 5 步 / 共 5 步 · 打印模板</h3>
+        <p class="sub">默认 A4 横向 2×2 四等分：发票在每格右下（100mm 宽，不缩小），左上角留 25×15mm 空白贴发票（打印时不印框、不印字），左下角一行小字标。试印后觉得偏了，用校准页对一下再调。</p>
+        <div class="sum" id="wizPrintSummary"></div>
+        <div class="apply-actions">
+          <button type="button" class="btn-ghost" data-act="print-calibration">生成试印校准页（PDF）</button>
+          <button type="button" class="btn-ghost" data-act="print-sample">生成示例拼版（PDF）</button>
+        </div>
+        <p class="wiz-msg" id="wizMsg5"></p>
+      </div>
+
+      <div class="wiz-foot">
+        <button type="button" class="btn-ghost" data-act="wiz-back" id="wizBack">上一步</button>
+        <span class="grow"></span>
+        <button type="button" class="btn-ok" data-act="wiz-next" id="wizNext">下一步</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ 登录后工作台（v0.2 接模块） ============ -->
   <div class="card" id="mainCard" hidden>
     <div class="ws-top">
@@ -234,16 +483,27 @@
       <div class="ws-state" id="wsState"><i></i></div>
       <p class="ws-warn" id="wsWarn" hidden>这台电脑的系统加密不可用，登录态只保留到本次关闭；下次打开要重新输密码。</p>
       <div class="ws-grid">
-        <div class="m"><b>票据箱</b><span>投递、四道关、三色出口</span><em>v0.2 接入</em></div>
-        <div class="m"><b>对账</b><span>未收、待付、待补票</span><em>v0.2 接入</em></div>
-        <div class="m"><b>报表</b><span>月度汇总与明细导出</span><em>v0.2 接入</em></div>
-        <div class="m"><b>打印管家</b><span>A4 横向四等分拼版</span><em>v0.2 接入</em></div>
+        <div class="m"><b>票据箱</b><span>投递、四道关、三色出口（下面已接入）</span><em>v0.2 已接入</em></div>
+        <div class="m"><b>账本</b><span>已入账票据台账、序号与拼版同号、可导出 Excel 明细表（下面已接入）</span><em>v0.2 已接入</em></div>
+        <div class="m"><b>打印管家</b><span>已入账票据 → A4 横向 2×2 真实票据拼版（下面已接入）</span><em>v0.2 已接入</em></div>
+        <div class="m"><b>对账</b><span>一人公司流水佐证与未收/待付 · 个人报销票据×行程（下面已接入）</span><em>v0.2 已接入</em></div>
+        <div class="m"><b>报表</b><span>月度汇总、费用分类占比（1 个图）、可导出报表（下面已接入）</span><em>v0.2 已接入</em></div>
       </div>
-      <p class="ws-note">账号只用来激活与登录；发票、流水、报销数据全部存在这台电脑上，不上传。</p>
+      <div id="wsInbox"></div>
+      <div id="wsLedger"></div>
+      <div id="wsPrint"></div>
+      <div id="wsReconcile"></div>
+      <div id="wsReport"></div>
+      <div id="wsConfig"></div>
+      <p class="ws-note">账号只用来激活与登录；发票、流水、报销数据、配置全部存在这台电脑上，不上传。</p>
     </div>
     <div class="ws-foot">
+      <button type="button" class="btn-ghost" data-act="wiz-open">打开配置向导</button>
+      <button type="button" class="btn-ghost" data-act="ws-export">导出配置包</button>
+      <button type="button" class="btn-ghost" data-act="print-calibration">试印校准页</button>
+      <button type="button" class="btn-ghost" data-act="print-sample">示例拼版</button>
       <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
-      <p class="foot-note">账号已通，票据箱、对账、报表、打印管家在 v0.2 接进来。</p>
+      <p class="foot-note" id="wsFootNote">配置存在本机；生成 PDF 后请在打印对话框里选「实际大小 / 100%」。</p>
     </div>
   </div>
 
@@ -253,7 +513,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.1.4";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.0";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
@@ -340,8 +600,10 @@
     $("appCard").hidden = name !== "home";
     $("authCard").hidden = name !== "login" && name !== "verify";
     $("mainCard").hidden = name !== "main";
+    var sc = $("setupCard");
+    if(sc) sc.hidden = name !== "setup";
     if(name === "login" || name === "verify") setTab(name, false);
-    if(name === "main") renderMain();
+    if(name === "main"){ renderMain(); if(window.PDZSetup) window.PDZSetup.enter(); if(window.PDZInbox) window.PDZInbox.enter(); if(window.PDZLedger) window.PDZLedger.enter(); if(window.PDZPrint) window.PDZPrint.enter(); if(window.PDZReconcile) window.PDZReconcile.enter(); if(window.PDZReport) window.PDZReport.enter(); }
     fitWindow();
   }
 
@@ -807,8 +1069,16 @@
     if(v !== this.value) this.value = v;
   });
 
+  window.__pdz = { state: state, render: render, renderMain: renderMain, showView: showView, fitWindow: fitWindow };
+
   boot();
 })();
 </script>
+<script src="setup.js"></script>
+<script src="inbox.js"></script>
+<script src="ledger.js"></script>
+<script src="print.js"></script>
+<script src="reconcile.js"></script>
+<script src="report.js"></script>
 </body>
 </html>
