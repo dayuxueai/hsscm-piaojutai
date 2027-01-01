@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "update": {
-    "version": "0.2.3",
-    "title": "v0.2.3 打印定版：票面 122mm、4.1mm 安全线（按 04 版）；打印时纸张方向选「横向」+ 实际大小 100%",
+    "version": "0.2.4",
+    "title": "v0.2.4 留白版：票面 110mm（左/上留白 34.4 / 27.6mm），裁切中线 148.5/105 对称不变；打印选横向 + 实际大小 100%",
     "published": "2027-01-01",
     "url": "https://github.com/dayuxueai/hsscm-piaojutai/releases/latest"
   },

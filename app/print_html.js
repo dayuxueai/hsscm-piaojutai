@@ -4,7 +4,7 @@
  * 打印页 HTML 生成（纯字符串，不依赖 Electron）：由主进程用隐藏窗口 + printToPDF 出 PDF。
  * 版式口径（设计稿 13.2/13.3 + 2027-01-01 定稿 / 15:25 边距改为「WPS 默认页边距」基准）：
  *   A4 横向 297×210、2×2 四等分（中线 148.5 / 105，四格 148.5×105 完全等大）；
- *   票面宽 122mm（1.5:1 等比 ≈81.3mm 高，2027-01-01 15:35 实测定版）锚右下（距右/下 4.1mm），不缩小；
+ *   票面宽 110mm（1.5:1 等比 ≈73.3mm 高，2027-01-01 19:20 留白版：122→110，左/上留白 34.4 / 27.6mm）锚右下（距右/下 4.1mm），不缩小；
  *   左上角留 25×15mm 空白当粘贴位 —— 打印时什么都不印（不印框、不印字）；
  *   票面下方不印任何备注/角标（大鱼 2027-01-01 13:53 定：只排版、单纯打印）；
  *   中间裁切虚线 + 端点/交点十字，全部收在四边 4.1mm 安全线以内（见 SAFE_MM / WPS_DEFAULT_MARGINS）。
@@ -161,7 +161,7 @@ function buildSampleHtml(print) {
   const cols = g.cols, rows = g.rows;
   const pad = Number(pr.cell_padding_mm == null ? SAFE_MM : pr.cell_padding_mm);
   const inv = pr.invoice || {};
-  const invW = Number(inv.width_mm || 122);
+  const invW = Number(inv.width_mm || 110);
   const invH = invW / Number(inv.aspect || 1.5);
   const offR = Number(inv.offset_right_mm == null ? SAFE_MM : inv.offset_right_mm);
   const offB = Number(inv.offset_bottom_mm == null ? SAFE_MM : inv.offset_bottom_mm);
@@ -190,13 +190,13 @@ function buildSampleHtml(print) {
 }
 
 /**
- * 试印校准页：100×50mm 标尺格 + 票面参考框（默认 122×81.3mm）+ 四角对位标记 + 外框。
+ * 试印校准页：100×50mm 标尺格 + 票面参考框（默认 110×73.3mm）+ 四角对位标记 + 外框。
  * 用尺量标尺格的实际宽高，再决定要不要调缩放/偏移（设计稿 13.4）。
  */
 function buildCalibrationHtml(print) {
   const pr = print || {};
   const inv = pr.invoice || {};
-  const invW = Number(inv.width_mm || 122);
+  const invW = Number(inv.width_mm || 110);
   const invH = invW / Number(inv.aspect || 1.5);
   const parts = [];
 
@@ -229,7 +229,7 @@ function buildCalibrationHtml(print) {
   parts.push(`<div class="abs" style="left:${RX}mm;top:${RY + RH + 2.2}mm;font-size:8pt;color:#111"><b>标尺格 100 × 50 mm</b>　（格内细线每格 10mm；请用尺量外框实际宽、高）</div>`);
   parts.push(`<div class="abs" style="left:${RX}mm;top:${RY + RH + 7}mm;font-size:7.5pt;color:#444;line-height:1.6">打印设置：WPS「纸张方向」选「横向」；「打印方式」选「实际大小 / 100%」；「页边距」保持默认不用改（版心四边留 4.1mm 安全线、四边对称）。</div>`);
 
-  // 票面参考框：invW × invH（默认 122×81.3mm，右边）
+  // 票面参考框：invW × invH（默认 110×73.3mm，右边）
   const IX = 150, IY = 42;
   parts.push(`<div class="abs" style="left:${IX}mm;top:${IY}mm;width:${invW}mm;height:${num(invH)}mm;border:0.3mm dashed #1f4e79"></div>`);
   parts.push(`<div class="abs" style="left:${IX + 2}mm;top:${IY + 2}mm;font-size:8pt;color:#1f4e79"><b>票面参考框 ${invW} × ${num(invH)} mm</b>（宽 : 高 ≈ 1.5 : 1）</div>`);

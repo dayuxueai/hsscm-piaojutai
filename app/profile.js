@@ -72,7 +72,7 @@ function layoutCheck(print) {
       if (inter) overlap = true;
       if (!inter) {
         // 票面顶边与粘贴位底边之间的净距提醒阈值（print.paste_warn_mm，默认 0.4mm）：
-        // 2027-01-01 定版票面 122mm 时净距 0.47mm（不重叠、可印），阈值随之收到 0.4mm；再往大调才提示
+        // 2027-01-01 19:20 留白版票面 110mm：净距 8.47mm（很宽），阈值 0.4mm 只在调到 >122.5mm 时才提示
         const warnMm = pr.paste_warn_mm == null ? 0.4 : Number(pr.paste_warn_mm);
         const clearance = Math.min(
           Math.abs(invBox.y1 - pbox.y2),

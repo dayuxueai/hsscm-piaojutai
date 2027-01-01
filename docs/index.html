@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.3</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.4</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -253,7 +253,7 @@
       <div class="feat"><div class="n">02</div><h3>去重靠指纹</h3><p>发票号码是天然主键。重复票进不来，不靠你细心。</p></div>
       <div class="feat"><div class="n">03</div><h3>双向对账</h3><p>与税务端取得的发票清单做差集：税务有账上没有是漏了，账上有税务没有是没开票或错票。</p></div>
       <div class="feat"><div class="n">04</div><h3>未收 / 待付 / 待补票</h3><p>配上银行流水，钱有没有到、该付的有没有付、缺哪张票，一张表说清楚。</p></div>
-      <div class="feat"><div class="n">05</div><h3>打印管家</h3><p>A4 横向四等分，发票右下对齐（票面宽 122mm），左上留 25×15mm 粘贴位；版心四边留 4.1mm 安全白边（按打印机默认页边距适配）。打印时纸张方向选<b>横向</b>、页边距保持默认、「打印方式」选「实际大小 / 100%」，四份沿中线裁开等大。</p></div>
+      <div class="feat"><div class="n">05</div><h3>打印管家</h3><p>A4 横向四等分，发票右下对齐（票面宽 110mm，右下紧贴 4.1mm 安全线，<b>左/上留出 34.4 / 27.6mm 空白</b>好裁剪后粘贴），左上留 25×15mm 粘贴位；版心四边留 4.1mm 安全白边（按打印机默认页边距适配）。打印时纸张方向选<b>横向</b>、页边距保持默认、「打印方式」选「实际大小 / 100%」，四份沿中线裁开等大。</p></div>
       <div class="feat"><div class="n">06</div><h3>两个空间</h3><p>「个人报销」与「一人公司」两套账各记各的，不混账、不互相引用；两个空间均固定名称，配置驱动。</p></div>
     </div>
   </div>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.2.3</h3>
+        <h3>票搭子 v0.2.4</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.3.exe</li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.4.exe</li>
           <li><b>大小</b>　约 104.3 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">fbb3b0fbe12c664bcd44e1d1fa5e147a0802ead3195ac8d4f948c94ed64d3e85</span></li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">6220b00cf9198b41a6219188d84aae75363441942a89f1c756fd4e4a94ffadbc</span></li>
         </ul>
       </div>
       <div>
@@ -298,6 +298,14 @@
       <p class="sec-p">打开软件时，它会读一次公告文件：有新版就有更新条，没有就显示「已是最新版本」。不用重新下载整个软件。</p>
     </div>
     <div class="log">
+      <div class="log-row">
+        <div class="log-v">v0.2.4<small>2027-01-01</small></div>
+        <ul>
+          <li>留白版：<b>裁切中线 148.5 / 105mm 严格不变</b>（上下对称、左右对称，裁出来四份仍等大）——票面宽 122 → <b>110mm</b>（110×73.3mm），仍锚右下、距右/下 4.1mm，于是每格<b>左边留白 22.4 → 34.4mm、上边留白 19.6 → 27.6mm</b>（多 12 / 8mm），裁剪后左上空白更好贴</li>
+          <li>票面已贴 4.1mm 安全线（不能再往右下挪），所以靠收窄票面把左/上留白让出来；四边 4.1mm 安全线、左上 25×15mm 粘贴位、校准页外框 4.6mm 均不变</li>
+          <li>打印照旧：纸张方向<b>横向</b> + 「实际大小 / 100%」+ 页边距保持默认</li>
+        </ul>
+      </div>
       <div class="log-row">
         <div class="log-v">v0.2.3<small>2027-01-01</small></div>
         <ul>

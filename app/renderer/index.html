@@ -294,7 +294,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.3</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.4</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -450,7 +450,7 @@
 
       <div class="wiz-pane" id="wizStep5" hidden>
         <h3>第 5 步 / 共 5 步 · 打印模板</h3>
-        <p class="sub">默认 A4 横向 2×2 四等分：发票在每格右下（122mm 宽，不缩小），左上角留 25×15mm 空白贴发票（打印时不印框、不印字），票面下方不印任何备注。打印时纸张方向选<b>横向</b>、用打印机的<b>默认页边距</b>、「打印方式」选<b>实际大小 / 100%</b>——版面已按 4.1mm 安全线适配居中。试印后觉得偏了，用校准页对一下再调。</p>
+        <p class="sub">默认 A4 横向 2×2 四等分：发票在每格右下（110mm 宽，不缩小；右边/下边各距 4.1mm，左边/上边留出 34.4 / 27.6mm 空白好贴），左上角留 25×15mm 空白贴发票（打印时不印框、不印字），票面下方不印任何备注。打印时纸张方向选<b>横向</b>、用打印机的<b>默认页边距</b>、「打印方式」选<b>实际大小 / 100%</b>——版面已按 4.1mm 安全线适配居中。试印后觉得偏了，用校准页对一下再调。</p>
         <div class="sum" id="wizPrintSummary"></div>
         <div class="apply-actions">
           <button type="button" class="btn-ghost" data-act="print-calibration">生成试印校准页（PDF）</button>
@@ -513,7 +513,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.3";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.4";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",

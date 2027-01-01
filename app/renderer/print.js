@@ -90,7 +90,7 @@
     var el = $("wsPrint");
     if (!el) return;
     var h = "";
-    var invW = (st.profile && st.profile.print && st.profile.print.invoice && st.profile.print.invoice.width_mm) || 122;
+    var invW = (st.profile && st.profile.print && st.profile.print.invoice && st.profile.print.invoice.width_mm) || 110;
     h += '<div class="ibx-hd"><b>打印管家</b><span>A4 横向 · 2×2 拼版 · 票面 ' + invW + "mm 宽不缩 · 左上留粘贴位（纯留白）</span></div>";
 
     if (!st.profile) {
