@@ -74,7 +74,7 @@ function layoutCheck(print) {
       if (inter) overlap = true;
       if (!inter) {
         // 票面顶边与粘贴位底边之间的净距提醒阈值（print.paste_warn_mm，默认 0.4mm）：
-        // 2027-01-01 20:00 补偿版：版心 136×89、票面 100mm → 到粘贴位（25×15）横向净距 2.8mm（纵向票面顶 38.68 已高过粘贴位底 39.55，靠横向错开）
+        // 2027-01-01 20:28 定版：版心每格 136×91、票面 110mm、粘贴位 17×15 → 票面左缘与粘贴位右缘横向净距 0.8mm（纵向重叠，靠横向错开）
         const warnMm = pr.paste_warn_mm == null ? 0.4 : Number(pr.paste_warn_mm);
         const clearance = Math.min(
           Math.abs(invBox.y1 - pbox.y2),

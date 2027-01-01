@@ -20,7 +20,7 @@
  * 2027-01-01 20:00 大鱼实印反馈（右边发票打到「月」就没了、下排掉「开票人」那一栏、横中线偏上约 5mm）：
  * 实测这台 Canon MG2500 在 WPS「横向 + 实际大小 100% + 默认页边距」下，整页被等比缩到 0.9323 且靠上排，
  * 纸右边/下边各 16.7mm 打不到 → 改为「版心缩进 + 预补偿」：四格版心 272×182（每格 136×91）、中心 148.5/109.45，
- * 票面宽 100mm 右下锚定，印出来版心 x21.7~275.3 / y20.2~189.9、中线仍在纸中线 148.5/105（详见 print_html.GRID_SPEC）。
+ * 票面宽 110mm（定版，2027-01-01 20:28）右下锚定，印出来版心 x21.7~275.3 / y20.2~189.9、中线仍在纸中线 148.5/105（详见 print_html.GRID_SPEC）。
  */
 
 const fs = require("fs");
@@ -214,27 +214,28 @@ function computeLayout(print, items) {
   const cellW = R.cellW, cellH = R.cellH;
   const pad = Number(pr.cell_padding_mm == null ? PH.SAFE_MM : pr.cell_padding_mm);
   const inv = pr.invoice || {};
-  const baseW = Number(inv.width_mm || 100);
+  const baseW = Number(inv.width_mm || 110);
   const offR = Number(inv.offset_right_mm == null ? PH.SAFE_MM : inv.offset_right_mm);
   const offB = Number(inv.offset_bottom_mm == null ? PH.SAFE_MM : inv.offset_bottom_mm);
   const pb = pr.paste_box || {};
   const corner = pb.corner === "top-right" ? "top-right" : "top-left";
   const bw = Number(pb.width_mm || 0), bh = Number(pb.height_mm || 0);
-  const clearanceMin = 0; // 票面顶边到粘贴位底边的最小空隙：0 = 允许相切（补偿版每格 136×91、票面 100mm 时净距 1.1mm；是否提醒由 layoutCheck 的 paste_warn_mm 负责）
-  const maxH = cellH - offB - (pad + bh + clearanceMin);
+  // 票面可用范围 = 格内扣掉右下偏移与安全边（4.1）。左上粘贴位只在「横向真的撞上」时才冲突（见下方 inter 校验），
+  // 不再像旧版那样无条件把粘贴位高度从可用高度里扣掉——定版 110mm 票面靠横向错开粘贴位（净距 0.8mm）
+  const maxH = cellH - offB - pad;
   const maxW = cellW - offR - pad;
 
   const placed = [];
   const warnings = [];
   let overlapErr = null;
-  if (maxH < 10) return { ok: false, errors: ["格子放不下票面：扣除边距和粘贴位后可用高度只剩 " + Math.max(0, maxH).toFixed(1) + "mm（请调小粘贴位或改模板）"], warnings, placed: [], pages: 1, perPage, cols, rows, page, cellW, cellH, pad };
+  if (maxH < 10) return { ok: false, errors: ["格子放不下票面：扣除下边距和安全边后可用高度只剩 " + Math.max(0, maxH).toFixed(1) + "mm（请改模板）"], warnings, placed: [], pages: 1, perPage, cols, rows, page, cellW, cellH, pad };
   if (maxW < 20) return { ok: false, errors: ["格子放不下票面：扣除右边距后可用宽度只剩 " + Math.max(0, maxW).toFixed(1) + "mm（请调小票面宽度或改模板）"], warnings, placed: [], pages: 1, perPage, cols, rows, page, cellW, cellH, pad };
   items.forEach((it, i) => {
     const a = it.aspect > 0 ? it.aspect : 1.5;
     let w = baseW, h = w / a, scaled = false;
     if (h > maxH) { h = maxH; w = h * a; scaled = true; }
     if (w > maxW) { w = maxW; h = w / a; scaled = true; }
-    if (scaled) warnings.push(it.seq + "：这张票的长宽比（" + a.toFixed(2) + " : 1）放不进 " + baseW + "mm 宽 × " + maxH.toFixed(1) + "mm 高的票面区，已按比例缩到 " + w.toFixed(1) + "×" + h.toFixed(1) + "mm 才没压到粘贴位");
+    if (scaled) warnings.push(it.seq + "：这张票的长宽比（" + a.toFixed(2) + " : 1）放不进 " + baseW + "mm 宽 × " + maxH.toFixed(1) + "mm 高的票面区，已按比例缩到 " + w.toFixed(1) + "×" + h.toFixed(1) + "mm 才没超出格内可用范围");
     const pageIdx = Math.floor(i / perPage), k = i % perPage;
     const r = Math.floor(k / cols), c = k % cols;
     const ox = R.x + c * cellW, oy = R.y + r * cellH;
