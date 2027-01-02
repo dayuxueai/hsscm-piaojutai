@@ -74,6 +74,7 @@
     if (!PS || !DEF) return;
     var r = null;
     try { r = await H.profileGet(); } catch (e) { r = null; }
+    try { if (typeof refreshBackupBtn === "function") refreshBackupBtn(); } catch (e9) {}
     if (r && r.ok && r.profile) {
       cur.profile = r.profile;
       renderWsConfig();
@@ -157,6 +158,7 @@
 
   function renderEntities() {
     var h = "";
+
     PS.SPACE_KEYS.forEach(function (k) {
       var sp = wiz.p.spaces[k], e = sp.entity;
       if (!sp.enabled) {
@@ -235,11 +237,17 @@
   /* ---------------- 第 4 步：票种与用途清单 ---------------- */
   function renderStep4() {
     var p = wiz.p;
+    var missingDefaults = (PS.TICKET_TYPES || []).filter(function (t) { return p.ticket_types.indexOf(t) < 0; });
     $("wizTicketTypes").innerHTML = p.ticket_types.map(function (t) {
       return '<button type="button" class="chip on" data-act="wiz-ticket-off" data-t="' + esc(t) + '">' + esc(t) + ' ×</button>';
     }).join("") + '<span style="font-size:11.5px;color:#9AA3AF;align-self:center">点 × 移出；至少留一项</span>';
 
     var h = "";
+    if (missingDefaults.length) {
+      h += '<div class="chip-box" style="margin:0 0 8px"><span style="font-size:12px;color:#8A93A0;align-self:center">误点 × 移出的默认票种，点一下就加回来：</span>' +
+        missingDefaults.map(function (t) { return '<button type="button" class="chip" data-act="wiz-ticket-restore" data-t="' + esc(t) + '">＋ ' + esc(t) + '</button>'; }).join("") +
+        '<button type="button" class="chip" data-act="wiz-ticket-reset" style="border-color:#C7D6F0;color:#2563EB">全部恢复默认票种</button></div>';
+    }
     PS.SPACE_KEYS.forEach(function (k) {
       var sp = p.spaces[k];
       if (!sp.enabled) return;
@@ -276,6 +284,91 @@
     renderStep4();
     B.fitWindow();
   }
+  function restoreTicketType(t) {
+    if (!t) return;
+    if (wiz.p.ticket_types.indexOf(t) >= 0) return;
+    wiz.p.ticket_types.push(t);
+    wmsg("wizMsg4", "", "已加回「" + t + "」。");
+    renderStep4();
+    B.fitWindow();
+  }
+  function resetTicketTypes() {
+    var custom = wiz.p.ticket_types.filter(function (t) { return (PS.TICKET_TYPES || []).indexOf(t) < 0; });
+    wiz.p.ticket_types = (PS.TICKET_TYPES || []).slice().concat(custom);
+    wmsg("wizMsg4", "ok", "已恢复全部默认票种（你自加的票种也保留）。");
+    renderStep4();
+    B.fitWindow();
+  }
+  /* ---- 主体建档智能填写（v0.2.17）---- */
+  function smartTarget() {
+    var keys = PS.SPACE_KEYS.filter(function (k) { return wiz.p.spaces[k].enabled; });
+    for (var i = 0; i < keys.length; i++) {
+      var e = wiz.p.spaces[keys[i]].entity;
+      if (!trim(e.name) && !trim(e.tax_id)) return keys[i]; // 优先还没填的空间
+    }
+    return keys[0];
+  }
+  function openSmartBox(mode) {
+    var box = $("wizSmartBox"), ta = $("wizSmartText");
+    box.hidden = false;
+    ta.value = "";
+    $("wizSmartHint").innerHTML = mode === "image"
+      ? "先选一张营业执照照片，图里的文字会取出来放这里——<b>检查错了直接改</b>，改好点下面填入"
+      : "把公司信息粘到这里<small>企查查、国家企业信用信息公示系统上的文字都可以直接复制</small>";
+    wmsg("wizMsgSmart", "", "");
+    B.fitWindow();
+    if (mode === "image") pickAndOcr();
+  }
+  async function pickAndOcr() {
+    wmsg("wizMsgSmart", "", "选图后开始识别（用的是 Windows 自带识别，不上传）…");
+    var r = null;
+    try { r = await H.smartfillPickImage(); } catch (e) { r = { ok: false, error: e.message }; }
+    if (r && r.canceled) { wmsg("wizMsgSmart", "", ""); return; }
+    if (!r || !r.ok) { wmsg("wizMsgSmart", "err", (r && r.error) || "选图失败。"); return; }
+    wmsg("wizMsgSmart", "", "识别中，几秒钟…");
+    try {
+      var o = await H.smartfillOcr(r.path);
+      if (!o || !o.ok) { wmsg("wizMsgSmart", "err", (o && o.error) || "识别失败。"); return; }
+      $("wizSmartText").value = o.text;
+      wmsg("wizMsgSmart", "", "图里的文字取出来了。检查一遍，错了直接改，然后点「识别并填入表单」。");
+    } catch (e2) { wmsg("wizMsgSmart", "err", "识别失败：" + e2.message); }
+    B.fitWindow();
+  }
+  async function smartApply() {
+    var ta = $("wizSmartText");
+    var text = trim(ta.value);
+    if (!text) { wmsg("wizMsgSmart", "err", "先粘贴文字或选图，再识别填入。"); return; }
+    var parsed = null;
+    try { parsed = await H.smartfillParse(text); } catch (e) { parsed = null; }
+    if (!parsed || !parsed.ok || !parsed.parsed) { wmsg("wizMsgSmart", "err", "解析失败，请手动填写。"); return; }
+    var pd = parsed.parsed;
+    if (!pd.found_count) { wmsg("wizMsgSmart", "err", "没认出任何字段。检查文字是否完整（名称、统一社会信用代码、法定代表人、地址），改一改再试；或者直接手动填。"); return; }
+    var k = smartTarget();
+    if (!k) { wmsg("wizMsgSmart", "err", "第 2 步还没启用任何空间。"); return; }
+    var r = applyParsedFields(k, pd);
+    if (r.filledKeys.length) {
+      wmsg("wizMsgSmart", "ok", "已按你确认的文本填入「" + PS.SPACE_NAMES[k] + "」：" + r.filledKeys.map(function (x) { return FIELD_NAMES[x]; }).join("、") + "。下面表单里<b>逐项核对</b>，不对的直接改；没认出的项自己补。");
+    } else {
+      wmsg("wizMsgSmart", "", "字段都已填过（没有覆盖）；不放心就逐项核对一遍。");
+    }
+    B.fitWindow();
+  }
+  function applyParsedFields(k, pd) {
+    var e = wiz.p.spaces[k].entity;
+    var keys = ["name", "tax_id", "legal_rep", "address", "phone"];
+    var filledKeys = [], skipped = [];
+    keys.forEach(function (key) {
+      var v = pd[key];
+      if (!v) return;
+      if (trim(e[key])) { skipped.push(key); return; }
+      e[key] = v;
+      filledKeys.push(key);
+    });
+    renderEntities();
+    return { filledKeys: filledKeys, skipped: skipped };
+  }
+  var FIELD_NAMES = { name: "主体全称", tax_id: "统一社会信用代码", legal_rep: "法定代表人", address: "地址", phone: "开票电话" };
+
   function topChange(space, text, add) {
     var sp = wiz.p.spaces[space];
     if (!sp) return;
@@ -390,6 +483,29 @@
     gotoStep(2);
   }
 
+  async function refreshBackupBtn() {
+    try {
+      var r = await H.profileBackupInfo();
+      var btn = document.getElementById("wsRestoreBackup");
+      if (!btn) return;
+      if (r && r.ok && r.exists) {
+        btn.disabled = false;
+        btn.textContent = "恢复上次自动备份" + (r.updated_at ? "（" + String(r.updated_at).slice(0, 16).replace("T", " ") + "）" : "");
+      } else {
+        btn.disabled = true;
+        btn.textContent = "恢复上次自动备份（暂无）";
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+  async function restoreBackupFlow() {
+    var r = null;
+    try { r = await H.profileRestoreBackup(); } catch (e) { r = { ok: false, errors: [{ message: e.message }] }; }
+    if (!r || !r.ok) { setFoot("恢复失败：" + ((r && r.errors && r.errors[0] && r.errors[0].message) || "未知原因")); return; }
+    setFoot("已恢复到上次自动备份（" + ((r.profile && r.profile.updated_at) || "").slice(0, 16).replace("T", " ") + "）。改坏了随时再恢复；要改内容点「打开配置向导」。");
+    try { await refreshWs(); } catch (e2) {}
+    refreshBackupBtn();
+  }
+
   /* ---------------- 打印页 / 导出 ---------------- */
   async function doPrint(kind) {
     var msgId = wiz.active ? "wizMsg5" : null;
@@ -470,6 +586,12 @@
     if (act === "wiz-back") { ev.preventDefault(); gotoStep(wiz.step - 1); return; }
     if (act === "wiz-next") { ev.preventDefault(); goNext(); return; }
     if (act === "wiz-ticket-add") { ev.preventDefault(); addTicketType(); return; }
+    if (act === "wiz-ticket-restore") { ev.preventDefault(); restoreTicketType(el.getAttribute("data-t") || ""); return; }
+    if (act === "wiz-ticket-reset") { ev.preventDefault(); resetTicketTypes(); return; }
+    if (act === "wiz-smart-paste") { ev.preventDefault(); openSmartBox("paste"); return; }
+    if (act === "wiz-smart-image") { ev.preventDefault(); openSmartBox("image"); return; }
+    if (act === "wiz-smart-close") { ev.preventDefault(); $("wizSmartBox").hidden = true; wmsg("wizMsgSmart", "", ""); return; }
+    if (act === "wiz-smart-apply") { ev.preventDefault(); smartApply(); return; }
     if (act === "wiz-ticket-off") { ev.preventDefault(); removeTicketType(el.getAttribute("data-t") || ""); return; }
     if (act === "wiz-top-add") { ev.preventDefault(); topChange(el.getAttribute("data-space"), el.getAttribute("data-t") || "", true); return; }
     if (act === "wiz-top-del") { ev.preventDefault(); topChange(el.getAttribute("data-space"), el.getAttribute("data-t") || "", false); return; }
@@ -495,6 +617,7 @@
     if (act === "print-calibration") { ev.preventDefault(); doPrint("calibration"); return; }
     if (act === "print-sample") { ev.preventDefault(); doPrint("sample"); return; }
     if (act === "ws-export") { ev.preventDefault(); doExport(); return; }
+    if (act === "ws-restore-backup") { ev.preventDefault(); restoreBackupFlow(el); return; }
     if (act === "ws-import") { ev.preventDefault(); openWizard(cur.profile); importProfile(); return; }
   });
 

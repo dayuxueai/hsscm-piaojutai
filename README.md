@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.16）
+- `app/`　Electron 桌面应用源码（v0.2.17）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.16.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.17.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,22 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.16.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.16.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.17.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.16 → v0.2.17（2027-01-02，主体建档智能填写 + 票种恢复 + 自动备份）
+
+- **主体建档智能填写（大鱼 2027-01-02 反馈「只能手动一步一步填写信息，比较浪费时间」）**：向导第 3 步新增「智能填写」卡——(1) `wiz-smart-image` 选营业执照照片 → main.js 调 Windows 自带 WinRT OCR（`Windows.Media.Ocr`，零外部依赖、图片不上传；缺中文语言包时给指路提示）；(2) `wiz-smart-paste` 粘贴企查查/公示网文本。两条路统一进 `app/smartfill.js` 解析（名称/统一社会信用代码/法定代表人/地址/电话；OCR 汉字间空格预处理；USCC 带标签命中优先、多命中标歧义不硬填）→ **识别结果先进文本框给用户核对，确认后才填入表单**（`wiz-smart-apply`，只填空字段、不覆盖已填）
+- **票种误点恢复渠道（大鱼反馈「误点击没有恢复的渠道，这是个漏洞」）**：第 4 步移出默认票种后出现「点一下加回来」恢复行（`wiz-ticket-restore`）+「全部恢复默认票种」（`wiz-ticket-reset`，自加票种保留）
+- **备注栏说明（大鱼反馈「用户不知道用途」）**：详情字数上限改为选填说明文案（默认 80 字，一般不用动）
+- **配置包小白化（大鱼第 3 问）**：`profile_store.saveProfile` 保存前自动备份上一份到 `profile.backup.json`；新增 `backupInfo/restoreBackup` + IPC `profile:backup-info / profile:restore-backup`；设置页新增「恢复上次自动备份」一键回退按钮（有备份才可用），备份说明写明「配置包只在换电脑时才用」
+- 测试：新增 `test_v02_smartfill.js` 27 项（粘贴/OCR 排版/防误提取/applyParsed/备份恢复）全过；OCR 管线自测（PowerShell 画图 → WinRT OCR → 解析）通过；`e2e_v02_config.js` 33→40 全过（智能卡入口/粘贴填入/票种恢复行/备份按钮）
+- v0.2.17 安装包 SHA-256 53def63327688708a0954d9dbf1abcf20597f67f9d2d7c63b21a6cdf778b2a6d
 
 ### v0.2.15 → v0.2.16（2027-01-02，向导第 1 步去术语）
 
@@ -239,6 +248,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.17` 2027-01-02　主体建档智能填写（粘贴/照片识别，确认后填入）+ 票种误点恢复行 + 配置自动备份（设置页一键恢复）
 - `v0.2.16` 2027-01-02　向导第 1 步去术语：彻底删掉「导入配置包」入口，只留「我是新用户，开始配置」；搬家「恢复配置包」收进设置页
 - `v0.2.15` 2027-01-02　向导第 1 步改版：主按钮=开始配置；导入配置包降级为小链接并说明用途（换电脑才用）
 - `v0.2.14` 2027-01-02　协议可点击：申请注册勾选行的《用户协议》《隐私政策》改为真链接，打开系统浏览器看全文

@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld("piaodazi", {
   profileImport: () => ipcRenderer.invoke("profile:import"),
   profileExport: (profile) => ipcRenderer.invoke("profile:export", profile),
   profileReset: () => ipcRenderer.invoke("profile:reset"),
+  profileBackupInfo: () => ipcRenderer.invoke("profile:backup-info"),
+  profileRestoreBackup: () => ipcRenderer.invoke("profile:restore-backup"),
+  smartfillPickImage: () => ipcRenderer.invoke("smartfill:pick-image"),
+  smartfillOcr: (imgPath) => ipcRenderer.invoke("smartfill:ocr", imgPath),
+  smartfillParse: (text) => ipcRenderer.invoke("smartfill:parse", text),
   checkUscc: (code) => ipcRenderer.invoke("profile:checkUscc", code),
   // 打印页（返回 PDF 路径并打开）
   printDoc: (payload) => ipcRenderer.invoke("print:doc", payload),

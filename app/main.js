@@ -7,6 +7,7 @@ const http = require("http");
 const { URL } = require("url");
 const fileConfig = require("./config");
 const profileStore = require("./profile_store");
+const smartfill = require("./smartfill");
 const profileLib = require("./profile");
 const presets = require("./presets");
 const printHtml = require("./print_html");
@@ -443,6 +444,31 @@ function registerIpc() {
   ipcMain.handle("profile:save", (e, profile) => profileStore.saveProfile(profileDir(), profile));
   ipcMain.handle("profile:checkUscc", (e, code) => profileLib.checkUscc(code));
   ipcMain.handle("profile:reset", () => profileStore.resetProfile(profileDir()));
+  ipcMain.handle("profile:backup-info", () => profileStore.backupInfo(profileDir()));
+  ipcMain.handle("profile:restore-backup", () => profileStore.restoreBackup(profileDir()));
+
+  // 主体建档智能填写（v0.2.17）：营业执照图片 → Windows 自带 OCR 出文字（零外部依赖）；缺中文语言包时提示走粘贴路线
+  ipcMain.handle("smartfill:pick-image", async () => {
+    const opts = { title: "选营业执照照片", filters: [{ name: "图片", extensions: ["png", "jpg", "jpeg", "bmp", "webp"] }], properties: ["openFile"] };
+    const parent = win || BrowserWindow.getFocusedWindow() || null;
+    const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+    return { ok: true, path: r.filePaths[0] };
+  });
+  ipcMain.handle("smartfill:ocr", async (e, imgPath) => {
+    try {
+      if (!imgPath || !fs.existsSync(imgPath)) return { ok: false, error: "图片不存在或已被移动。" };
+      const script = ["$ErrorActionPreference='Stop'","Add-Type -AssemblyName System.Runtime.WindowsRuntime","$null=[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]","$null=[Windows.Globalization.Language,Windows.Foundation,ContentType=WindowsRuntime]","$null=[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics.Imaging,ContentType=WindowsRuntime]","$null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]","$null=[Windows.Storage.Streams.IRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]","$null=[Windows.Graphics.Imaging.SoftwareBitmap,Windows.Graphics.Imaging,ContentType=WindowsRuntime]","$null=[Windows.Media.Ocr.OcrResult,Windows.Media.Ocr,ContentType=WindowsRuntime]","$asTask=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]","function Await($o,$t){$m=$asTask.MakeGenericMethod($t);$n=$m.Invoke($null,@($o));$n.Wait(-1)|Out-Null;$n.Result}","$eng=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()","if(!$eng){Write-Output 'ERR:no-ocr-pack';exit}","$f=Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:PDZ_IMG)) ([Windows.Storage.StorageFile])","$s=Await $f.OpenAsync([Windows.Storage.FileAccessMode]::Read) ([Windows.Storage.Streams.IRandomAccessStream])","$dec=Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])","$bmp=Await $dec.GetSoftwareBitmapAsync() ([Windows.Graphics.Imaging.SoftwareBitmap])","$res=Await $eng.RecognizeAsync($bmp) ([Windows.Media.Ocr.OcrResult])","[Console]::OutputEncoding=[Text.Encoding]::UTF8","Write-Output $res.Text"].join("; ");
+      const out = await psRun(script, { PDZ_IMG: imgPath });
+      if (!out.ok) return { ok: false, error: "系统识别没跑起来：" + out.error };
+      const t = String(out.out || "").trim();
+      if (!t) return { ok: false, error: "图里没认出文字。换个更清晰的照片，或走「粘贴文字」那条路。" };
+      if (/^ERR:no-ocr-pack/.test(t)) return { ok: false, error: "这台 Windows 缺中文识别语言包（设置 → 时间和语言 → 语言，加「中文」后重启电脑）。也可以直接用「粘贴文字」那条路。" };
+      return { ok: true, text: t };
+    } catch (er) { return { ok: false, error: "识别失败：" + (er.message || er) }; }
+  });
+  ipcMain.handle("smartfill:parse", (e, text) => ({ ok: true, parsed: smartfill.parseBizText(String(text || "")) }));
+
 
   ipcMain.handle("profile:import", async () => {
     const opts = { title: "导入配置包", filters: [{ name: "票搭子配置包", extensions: ["json"] }], properties: ["openFile"] };
