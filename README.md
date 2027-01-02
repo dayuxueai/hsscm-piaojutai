@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.15）
+- `app/`　Electron 桌面应用源码（v0.2.16）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.15.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.16.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,19 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.15.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.15.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.16.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.15 → v0.2.16（2027-01-02，向导第 1 步去术语）
+
+- **再简化（大鱼 2027-01-02 反馈「用户和我都提供不了 .json 文件，是什么都不知道，何谈提供」）**：v0.2.15 只把导入降级成小链接还不够——小字里的「.json 文件」对小白仍是天书。本次**首次启动向导彻底删除「导入配置包」入口**，第 1 步只留「我是新用户，开始配置（几分钟填完）」；搬家/迁移用的「恢复配置包（换电脑用）」收进工作台设置页（`ws-import`，在「导出配置包」旁边），与「先跳过 → 设置」路径兼容（无配置也能进设置）
+- e2e 更新：向导第 1 步断言改为「只有 wiz-new、无 wiz-import」；新增设置页恢复/导出按钮存在断言（e2e_v02_config 33→34）
+- v0.2.16 安装包 SHA-256 4d7a6a2faee8992839639a2574b6e46fdde11264f4460e3b9e5579878ef97bbc
 
 ### v0.2.14 → v0.2.15（2027-01-02，向导第 1 步改版）
 
@@ -233,6 +239,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.16` 2027-01-02　向导第 1 步去术语：彻底删掉「导入配置包」入口，只留「我是新用户，开始配置」；搬家「恢复配置包」收进设置页
 - `v0.2.15` 2027-01-02　向导第 1 步改版：主按钮=开始配置；导入配置包降级为小链接并说明用途（换电脑才用）
 - `v0.2.14` 2027-01-02　协议可点击：申请注册勾选行的《用户协议》《隐私政策》改为真链接，打开系统浏览器看全文
 - `v0.2.13` 2027-01-02　启动卡改版：主按钮按账号状态变（申请注册 / 输入验证码激活 / 登录 / 进入工作台），账号行只做状态说明不再重复入口；修自动化测试误写真实数据目录的漏洞

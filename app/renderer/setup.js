@@ -454,7 +454,7 @@
     var el = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
     if (!el) return;
     var act = el.getAttribute("data-act") || "";
-    if (act.indexOf("wiz-") !== 0 && act.indexOf("print-") !== 0 && act !== "ws-export") return;
+    if (act.indexOf("wiz-") !== 0 && act.indexOf("print-") !== 0 && act !== "ws-export" && act !== "ws-import") return;
 
     if (act === "wiz-cancel") {
       ev.preventDefault();
@@ -495,6 +495,7 @@
     if (act === "print-calibration") { ev.preventDefault(); doPrint("calibration"); return; }
     if (act === "print-sample") { ev.preventDefault(); doPrint("sample"); return; }
     if (act === "ws-export") { ev.preventDefault(); doExport(); return; }
+    if (act === "ws-import") { ev.preventDefault(); openWizard(cur.profile); importProfile(); return; }
   });
 
   document.addEventListener("input", function (ev) {
