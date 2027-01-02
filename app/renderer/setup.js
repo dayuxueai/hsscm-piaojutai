@@ -429,7 +429,7 @@
     if (!slot) return;
     var p = cur.profile;
     if (!p) {
-      slot.innerHTML = '<div class="ws-note">还没有配置：点下面的「打开配置向导」，选导入配置包或从通用预设开始，几分钟就能填完。</div>';
+      slot.innerHTML = '<div class="ws-note">还没有配置：点下面的「打开配置向导」开始填公司信息，几分钟就能填完。</div>';
       return;
     }
     var h = '<div class="ws-grid" style="margin-top:16px">';

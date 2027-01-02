@@ -312,7 +312,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.14</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.15</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -422,11 +422,11 @@
 
       <div class="wiz-pane" id="wizStep1">
         <h3>第 1 步 / 共 5 步 · 欢迎</h3>
-        <p class="sub">票搭子靠「配置」适配每家公司：主体档案、票种、常用用途、打印模板都存在你自己的配置里，程序里不带任何一家公司的名字。<br>手里有一份配置包（.json）就直接导入；没有就从通用预设开始，几分钟填完。</p>
+        <p class="sub">票搭子靠「配置」适配每家公司：主体档案、票种、常用用途、打印模板都存在你自己的配置里，程序里不带任何一家公司的名字。<br>第一次用？直接点下面按钮，几分钟把公司信息填一遍就好。</p>
         <div class="apply-actions">
-          <button type="button" class="btn-ok" data-act="wiz-import">导入配置包（.json）</button>
-          <button type="button" class="btn-ghost" data-act="wiz-new">我是新用户，从通用预设开始</button>
+          <button type="button" class="btn-ok" data-act="wiz-new">我是新用户，开始配置（几分钟填完）</button>
         </div>
+        <p class="sub" style="margin-top:14px">换新电脑 / 从别的机器搬过来？<button type="button" class="link-btn" data-act="wiz-import">导入配置包（.json 文件）</button>　——没有这个文件就忽略，直接开始配置。</p>
         <div id="wizExisting" hidden style="margin-top:14px">
           <p class="wiz-sub">当前配置</p>
           <p class="sub" id="wizExistingText" style="margin-bottom:8px"></p>
@@ -532,7 +532,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.14";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.15";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",

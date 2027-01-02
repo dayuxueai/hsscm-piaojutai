@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.14）
+- `app/`　Electron 桌面应用源码（v0.2.15）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.14.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.15.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,19 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.14.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.14.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.15.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.14 → v0.2.15（2027-01-02，向导第 1 步改版）
+
+- **改版（大鱼 2027-01-02 反馈「导入配置包是什么意思？刚注册的用户和我都不懂」）**：向导第 1 步按钮主次重排——主按钮改为「我是新用户，开始配置（几分钟填完）」（`wiz-new`）；「导入配置包（.json 文件）」降级为底部小链接（`wiz-import`），文案明确用途「换新电脑 / 从别的机器搬过来才用，没有这个文件就忽略」；欢迎语重写为面向新用户的一句话。设置页空配置提示同步简化（去掉「选导入配置包或从通用预设开始」的术语）
+- `wiz-import` / `wiz-new` 动作与实现不变；e2e 断言两个入口存在 + 点击 wiz-new，不受影响
+- v0.2.15 安装包 SHA-256 dcc78583bdecae13192c8ac9691b18c6e83658a75a857a9ceee8a46fe35c489a
 
 ### v0.2.13 → v0.2.14（2027-01-02，协议链接可点击）
 
@@ -227,6 +233,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.15` 2027-01-02　向导第 1 步改版：主按钮=开始配置；导入配置包降级为小链接并说明用途（换电脑才用）
 - `v0.2.14` 2027-01-02　协议可点击：申请注册勾选行的《用户协议》《隐私政策》改为真链接，打开系统浏览器看全文
 - `v0.2.13` 2027-01-02　启动卡改版：主按钮按账号状态变（申请注册 / 输入验证码激活 / 登录 / 进入工作台），账号行只做状态说明不再重复入口；修自动化测试误写真实数据目录的漏洞
 - `v0.2.12` 2027-01-02　注册引导修复：「申请注册」链接此前误跳激活页导致收不到验证码；激活页新增「去申请注册拿验证码」入口与说明。功能同 v0.2.11
