@@ -1,7 +1,7 @@
 {
   "name": "piaodazi",
   "productName": "票搭子",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "票搭子（汉塑供应链智能体-票据台）：本地票据、流水与报销工作台（Windows 桌面版）——有搭子，不费事。",
   "author": "汉塑供应链智能体-票据台",
   "license": "UNLICENSED",
@@ -36,6 +36,7 @@
       "ledger.js",
       "reconcile.js",
       "report.js",
+      "smartfill.js",
       "xlsx.js",
       "renderer/**/*",
       "assets/icon.ico"

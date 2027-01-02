@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.17）
+- `app/`　Electron 桌面应用源码（v0.2.18）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.17.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.18.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,19 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.17.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.17.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.18.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.17 → v0.2.18（2027-01-02，紧急修复打包漏文件）
+
+- **修复（大鱼装 v0.2.17 报「Cannot find module './smartfill'」）**：v0.2.17 新增的 `app/smartfill.js` 忘了加进 `package.json` 的 `build.files` 打包清单，asar 里没有该文件，主进程 require 即崩。本次补入清单，并新增发版前硬校验：**解包 asar 对账全部打包清单 15 项 + 主进程全部 require 可解析**（此前只测 dev 模式，没验安装包内容，属流程漏洞）
+- 功能与 v0.2.17 完全相同，无新增改动
+- v0.2.18 安装包 SHA-256 c14e9361285ccb869714231b3a117115abb54451ea9d556237eeafb60b586a0c
 
 ### v0.2.16 → v0.2.17（2027-01-02，主体建档智能填写 + 票种恢复 + 自动备份）
 
@@ -248,6 +254,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.18` 2027-01-02　紧急修复：v0.2.17 安装包漏打包 smartfill.js 导致启动报错，本版补入（功能同 v0.2.17）
 - `v0.2.17` 2027-01-02　主体建档智能填写（粘贴/照片识别，确认后填入）+ 票种误点恢复行 + 配置自动备份（设置页一键恢复）
 - `v0.2.16` 2027-01-02　向导第 1 步去术语：彻底删掉「导入配置包」入口，只留「我是新用户，开始配置」；搬家「恢复配置包」收进设置页
 - `v0.2.15` 2027-01-02　向导第 1 步改版：主按钮=开始配置；导入配置包降级为小链接并说明用途（换电脑才用）
