@@ -472,19 +472,26 @@ function registerIpc() {
   ipcMain.handle("smartfill:ocr", async (e, imgPath) => runOcr(imgPath));
   ipcMain.handle("smartfill:parse", (e, text) => ({ ok: true, parsed: smartfill.parseBizText(String(text || "")) }));
 
-  /* ---------- 文件夹批量投递·自动过筛（v0.2.19，大鱼反馈「操作太复杂」）---------- */
+  /* ---------- 投递票据·统一入口（v0.2.20：选文件直接收下 + 选文件夹自动过筛，合并原两个按钮）---------- */
   ipcMain.handle("folder_scan:pick", async () => {
-    // 仅供自动化联调：设置 PDZ_TEST_SCAN_DIR 时不弹文件夹框，直接用该目录
-    if (process.env.PDZ_TEST_SCAN_DIR) return { ok: true, path: process.env.PDZ_TEST_SCAN_DIR };
-    const opts = { title: "选要自动过筛的文件夹", properties: ["openDirectory"] };
+    // 仅供自动化联调：PDZ_TEST_SCAN_DIR=文件夹 / PDZ_TEST_PICK=文件列表（| 分隔），不弹系统选择框
+    if (process.env.PDZ_TEST_SCAN_DIR) return { ok: true, isDir: true, paths: [process.env.PDZ_TEST_SCAN_DIR] };
+    if (process.env.PDZ_TEST_PICK) return { ok: true, isDir: false, paths: String(process.env.PDZ_TEST_PICK).split("|").filter(Boolean) };
+    const opts = {
+      title: "投递票据：选文件直接收下，选文件夹自动过筛",
+      properties: ["openFile", "multiSelections", "openDirectory"]
+    };
     const parent = win || BrowserWindow.getFocusedWindow() || null;
     const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
-    if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
-    return { ok: true, path: r.filePaths[0] };
+    const paths = (r.filePaths || []).filter(Boolean);
+    if (r.canceled || !paths.length) return { ok: false, canceled: true };
+    let isDir = false;
+    try { isDir = paths.length === 1 && fs.statSync(paths[0]).isDirectory(); } catch (e) { isDir = false; }
+    return { ok: true, isDir, paths };
   });
-  ipcMain.handle("folder_scan:run", async (e, dirPath) => {
+  ipcMain.handle("folder_scan:run", async (e, target) => {
     const prof = currentProfile();
-    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再用批量投递" };
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再投递票据" };
     const profiles = [];
     const spaces = (prof && prof.spaces) || {};
     for (const k of Object.keys(spaces)) {
@@ -492,7 +499,12 @@ function registerIpc() {
         profiles.push({ key: k, name: spaces[k].entity.name || "", tax_id: spaces[k].entity.tax_id || "" });
       }
     }
-    return folderScan.scanFolder(String(dirPath || ""), { profiles, ocrImage: runOcr });
+    const list = Array.isArray(target) ? target.map(String) : [String(target || "")];
+    const label = list.length > 1 ? "所选文件 " + list.length + " 个" : (list[0] || "");
+    const onProgress = (done, total, name) => {
+      try { if (e && e.sender && !e.sender.isDestroyed()) e.sender.send("folder-scan-progress", { done, total, name }); } catch (_) {}
+    };
+    return folderScan.scanPaths(list, { profiles, ocrImage: runOcr, onProgress, folderLabel: label });
   });
   ipcMain.handle("inbox:import-paths", (e, paths) => {
     const prof = currentProfile();
@@ -550,27 +562,6 @@ function registerIpc() {
 
   /* ---------- 票据箱（v0.2）：投递 → 四道关 → 三色出口 ---------- */
   ipcMain.handle("inbox:list", () => inbox.listInbox(profileDir()));
-
-  ipcMain.handle("inbox:pick", async () => {
-    const prof = currentProfile();
-    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再投递票据" };
-    let paths = null;
-    // 仅供自动化联调：设置 PDZ_TEST_PICK（多个路径用 | 分隔）时不弹文件框，直接按这些路径投递
-    if (process.env.PDZ_TEST_PICK) {
-      paths = String(process.env.PDZ_TEST_PICK).split("|").filter(Boolean);
-    } else {
-      const opts = {
-        title: "投递票据（可多选）",
-        filters: [{ name: "票据文件", extensions: ["pdf", "jpg", "jpeg", "png", "bmp"] }],
-        properties: ["openFile", "multiSelections"]
-      };
-      const parent = win || BrowserWindow.getFocusedWindow() || null;
-      const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
-      if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
-      paths = r.filePaths;
-    }
-    return inbox.importFiles(profileDir(), prof, paths);
-  });
 
   ipcMain.handle("inbox:new", () => {
     const prof = currentProfile();

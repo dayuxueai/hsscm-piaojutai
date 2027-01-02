@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.19）
+- `app/`　Electron 桌面应用源码（v0.2.20）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.19.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.20.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,22 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.19.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.19.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.20.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.19 → v0.2.20（2027-01-02，统一投递入口 + 主体方向判断）
+
+- **投递入口合并（大鱼反馈「投递票据（选文件）是多余的」）**：删除独立选文件按钮，「批量投递」升级为统一入口「投递票据（选文件夹自动过筛）」——系统选择框同时支持选文件（可多选，直接收下走四道关）与选文件夹（自动过筛三层），`folder_scan:pick` 返回 `{isDir, paths}` 分流
+- **主体方向判断（大鱼反馈「销售给别人我们是销售方，不是采购方」）**：`analyzeInvoiceText` 购销双方都与配置主体比对（先税号精确、后名称包含），销方是我们 → `direction=out` 标「销项（我们开出的票）」、购方是我们 → `direction=in` 标「进项（我们收到的票）」；销项票不再误报「主体对不上」且默认勾选；stats 新增 `by_direction` 进项/销项计数
+- **过筛等待动效（大鱼反馈「等待界面太不显眼」）**：过筛时按钮本体显示旋转 spinner + 脉冲光圈 + 实时进度「正在过筛 45/156 · 文件名」（`folder_scan:run` 经 `onProgress` 回调 → `folder-scan-progress` IPC → 渲染层只更新按钮不整页重绘）
+- **导入按钮两行式（大鱼反馈「键太大不美观」）**：主按钮「勾选增加票据」+ 副行小字「自动核对」（字号/颜色区分）
+- 测试：`test_v02_folderscan.js` 41→48（新增销项/进项方向、双方不匹配、scanPaths 混合路径+进度回调 7 项）全过；e2e inbox 36（入口改统一按钮后全链路重跑）、print 19、config 40 全过；smartfill 27、reconcile 39、ledger 29、report 20 回归全过；asar 对账 19 项 ✓
+- v0.2.20 安装包 SHA-256 ca8ddae9dfe06ae73e8dcf1499201bb04f5f5c717a3c46524f3f9644cc87dec4
 
 ### v0.2.18 → v0.2.19（2027-01-02，文件夹批量投递 + 智能填写改版）
 
@@ -263,6 +272,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.20` 2027-01-02　投递入口合并（文件直接收下+文件夹过筛二合一）+ 主体方向判断（销项/进项）+ 过筛按钮进度动效
 - `v0.2.19` 2027-01-02　文件夹批量投递（自动过筛：票据→主体→票种，勾选导入+要素预填）+ 智能填写拖拽/文本框改版 + 识别糊串修复
 - `v0.2.18` 2027-01-02　紧急修复：v0.2.17 安装包漏打包 smartfill.js 导致启动报错，本版补入（功能同 v0.2.17）
 - `v0.2.17` 2027-01-02　主体建档智能填写（粘贴/照片识别，确认后填入）+ 票种误点恢复行 + 配置自动备份（设置页一键恢复）
