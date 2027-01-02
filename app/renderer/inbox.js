@@ -15,7 +15,8 @@
     editingId: null,
     confirmId: null,
     msg: { kind: "", text: "" },
-    busy: false
+    busy: false,
+    scan: null // v0.2.19 批量投递：{busy, folder, items, stats, checked:Set(file), importing}
   };
 
   function $(id) { return document.getElementById(id); }
@@ -279,12 +280,15 @@
       '<div class="ibx-hd"><b>票据箱</b><span>投递 → 四道关 → 三色出口</span></div>' +
       '<div class="ibx-bar">' +
         '<button type="button" class="btn-ok" data-act="inbox-pick" style="padding:8px 14px;font-size:12.5px"' + (st.busy ? " disabled" : "") + '>投递票据（选文件）</button>' +
+        '<button type="button" class="btn-ghost" data-act="inbox-scan" style="padding:7px 13px;font-size:12.5px"' + (st.scan && st.scan.busy ? " disabled" : "") + '>' + (st.scan && st.scan.busy ? "过筛中…" : "批量投递（选文件夹自动过筛）") + '</button>' +
         '<button type="button" class="btn-ghost" data-act="inbox-new" style="padding:7px 13px;font-size:12.5px"' + (st.busy ? " disabled" : "") + '>手填一张（没文件）</button>' +
         '<div class="ibx-filters">' + filters.map(function (f) {
           return '<button type="button" class="ibx-f' + (st.filter === f[0] ? " on" : "") + '" data-act="inbox-filter" data-f="' + f[0] + '">' + esc(f[1]) + '</button>';
         }).join("") + '</div>' +
       '</div>' +
       '<p class="ibx-msg ' + esc(st.msg.kind) + '" id="ibxMsg">' + esc(st.msg.text) + '</p>';
+
+    if (st.scan) h += scanHtml();
 
     if (!list.length) {
       h += '<p class="ibx-empty">' + (c.all ? "这个分类里没有票。" : "票据箱是空的。点「投递票据」把发票 PDF / 照片选进来（可多选）。程序不会自动认票面，选完照票面抄要素；四道关会根据你填的要素判色：绿直接入账、黄待认领、红进处理清单。") + '</p>';
@@ -326,6 +330,94 @@
     await refresh();
     render();
   }
+
+  /* ---------------- v0.2.19 批量投递（选文件夹自动过筛） ---------------- */
+  function scanHtml() {
+    var s = st.scan;
+    if (!s) return "";
+    var c = s.stats || {};
+    var h = '<div class="ibx-scan">';
+    h += '<div class="ibx-scan-hd"><b>文件夹过筛结果</b><span>' + esc(s.folder || "") + '</span><button type="button" class="head-link" data-act="inbox-scan-close" style="margin-left:auto">关闭</button></div>';
+    h += '<p class="ibx-scan-sum">共过筛 ' + (c.total || 0) + ' 个文件：<b>票据 ' + (c.invoices || 0) + '</b>（主体对上 ' + (c.matched || 0) + '、对不上 ' + (c.mismatched || 0) + '）、非票据 ' + (c.not_invoice || 0) + '、读不出文字 ' + (c.unreadable || 0) + ((c.errors || 0) ? ('、出错 ' + c.errors) : '') + '</p>';
+    var types = Object.keys(c.by_type || {});
+    if (types.length) h += '<p class="ibx-scan-sum">票种归类：' + types.map(function (t) { return esc(t) + " " + c.by_type[t]; }).join("、") + '</p>';
+    h += '<div class="ibx-scan-list" id="ibxScanList">';
+    (s.items || []).forEach(function (it) {
+      if (it.status === "invoice") {
+        var f = it.fields || {};
+        var subj = it.subject ? spaceName(it.subject) : "购方与配置主体对不上";
+        var cls = it.subject ? "ok" : "warn";
+        h += '<div class="ibx-scan-row ' + cls + '">' +
+          '<input type="checkbox"' + (it.subject ? " checked" : "") + ' data-file="' + esc(it.file) + '" style="margin-top:2px">' +
+          '<div><span class="v">' + (it.subject ? "✓ " : "⚠ ") + esc(f.ticket_type || "票据") + (f.amount_total ? " · ¥" + esc(f.amount_total) : "") + (f.invoice_no ? " · 发票号 " + esc(f.invoice_no) : "") + (f.invoice_date ? " · " + esc(f.invoice_date) : "") + '</span>' +
+          '<span class="fn">' + esc(it.name) + ' · ' + esc(subj) + (it.plate ? " · " + esc(it.plate) : "") + '</span></div></div>';
+      } else if (it.status === "unreadable") {
+        h += '<div class="ibx-scan-row info"><span>△ ' + esc(it.name) + '：读不出文字（' + esc(it.error || "可能是扫描件") + '），可以手工「投递票据」选它。</span></div>';
+      } else if (it.status === "not_invoice") {
+        h += '<div class="ibx-scan-row info"><span>✕ ' + esc(it.name) + '：不像票据，没算进去。</span></div>';
+      } else {
+        h += '<div class="ibx-scan-row info"><span>✕ ' + esc(it.name) + '：' + esc(it.error || "读不了") + '</span></div>';
+      }
+    });
+    h += '</div>';
+    var nSel = 0;
+    (s.items || []).forEach(function (it) { if (it.status === "invoice" && it.subject) nSel++; });
+    h += '<div class="apply-actions" style="margin-top:10px">' +
+      '<button type="button" class="btn-ok" data-act="inbox-scan-import"' + (s.importing ? " disabled" : "") + '>' + (s.importing ? "投递中…" : "把勾选的票投进票据箱（要素自动预填，我再核对）") + '</button>' +
+      '<span class="ibx-scan-tip">勾选框默认勾上「主体对上」的票；想全要就自己把 ⚠ 的也勾上，不想要的取消勾。</span>' +
+      '</div></div>';
+    return h;
+  }
+
+  async function doFolderScan() {
+    if (st.scan && st.scan.busy) return;
+    st.scan = { busy: true };
+    render();
+    var p = null;
+    try { p = await H.folderScanPick(); } catch (e) { p = { ok: false, error: e.message }; }
+    if (p && p.canceled) { st.scan = null; render(); return; }
+    if (!p || !p.ok) { st.scan = null; msg("err", (p && p.error) || "选不了文件夹"); render(); return; }
+    msg("", "正在过筛「" + p.path + "」，图片多的文件夹要等一会儿…");
+    render();
+    var r = null;
+    try { r = await H.folderScanRun(p.path); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
+    if (!r || !r.ok) { st.scan = null; msg("err", (r && r.error) || "过筛失败"); render(); return; }
+    st.scan = r;
+    msg("", "过筛完成：勾选后一键投进票据箱，要素自动预填，你再逐张核对。");
+    render();
+  }
+
+  async function doScanImport() {
+    var s = st.scan;
+    if (!s) return;
+    var checked = Array.prototype.slice.call(document.querySelectorAll('#ibxScanList input[type="checkbox"]:checked'))
+      .map(function (cb) { return cb.getAttribute("data-file"); }).filter(Boolean);
+    if (!checked.length) { msg("err", "先勾选要投递的票。"); render(); return; }
+    s.importing = true;
+    render();
+    var r = null;
+    try { r = await H.inboxImportPaths(checked); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
+    if (!r || !r.ok) { if (s) s.importing = false; msg("err", (r && r.error) || "投递失败"); render(); return; }
+    // 按文件名把过筛出的要素预填到新票上（只填有值的字段）
+    var byName = {};
+    (s.items || []).forEach(function (it) { if (it.fields) byName[it.name] = it.fields; });
+    var filled = 0;
+    var added = r.added || [];
+    for (var i = 0; i < added.length; i++) {
+      var t = added[i];
+      var f = byName[t.file && t.file.name];
+      if (!f) continue;
+      var fields = {};
+      Object.keys(f).forEach(function (k) { if (f[k]) fields[k] = f[k]; });
+      try { await H.inboxSave({ id: t.id, fields: fields }); filled++; } catch (e2) {}
+    }
+    st.scan = null;
+    st.filter = "all";
+    await refresh();
+    msg("ok", "批量投递完成：进票据箱 " + added.length + " 张、要素自动预填 " + filled + " 张（绿的直接入账，黄/红按提示核对）。" + ((r.skipped || []).length ? " 跳过 " + r.skipped.length + " 个（重复/超限）。" : ""));
+    render();
+  }
+
 
   async function doSave() {
     if (!st.editingId) return;
@@ -371,6 +463,9 @@
     var id = el.getAttribute("data-id") || "";
 
     if (act === "inbox-pick") { ev.preventDefault(); doPick(); return; }
+    if (act === "inbox-scan") { ev.preventDefault(); doFolderScan(); return; }
+    if (act === "inbox-scan-close") { ev.preventDefault(); st.scan = null; render(); return; }
+    if (act === "inbox-scan-import") { ev.preventDefault(); doScanImport(); return; }
     if (act === "inbox-new") { ev.preventDefault(); doNew(); return; }
     if (act === "inbox-filter") { ev.preventDefault(); st.filter = el.getAttribute("data-f") || "all"; st.editingId = null; st.confirmId = null; render(); return; }
     if (act === "inbox-edit") { ev.preventDefault(); st.editingId = id; st.confirmId = null; st.msg = { kind: "", text: "" }; render(); return; }

@@ -16,6 +16,7 @@ const printButler = require("./print_butler");
 const ledger = require("./ledger");
 const reconcile = require("./reconcile");
 const report = require("./report");
+const folderScan = require("./folder_scan");
 
 // 关闭硬件加速：办公类界面无需 GPU，也能避开部分机器/远程桌面下 GPU 进程起不来的问题
 app.disableHardwareAcceleration();
@@ -455,7 +456,8 @@ function registerIpc() {
     if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
     return { ok: true, path: r.filePaths[0] };
   });
-  ipcMain.handle("smartfill:ocr", async (e, imgPath) => {
+  // OCR 公共函数（v0.2.19）：smartfill 与文件夹批量投递共用
+  async function runOcr(imgPath) {
     try {
       if (!imgPath || !fs.existsSync(imgPath)) return { ok: false, error: "图片不存在或已被移动。" };
       const script = ["$ErrorActionPreference='Stop'","Add-Type -AssemblyName System.Runtime.WindowsRuntime","$null=[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]","$null=[Windows.Globalization.Language,Windows.Foundation,ContentType=WindowsRuntime]","$null=[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics.Imaging,ContentType=WindowsRuntime]","$null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]","$null=[Windows.Storage.Streams.IRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]","$null=[Windows.Graphics.Imaging.SoftwareBitmap,Windows.Graphics.Imaging,ContentType=WindowsRuntime]","$null=[Windows.Media.Ocr.OcrResult,Windows.Media.Ocr,ContentType=WindowsRuntime]","$asTask=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]","function Await($o,$t){$m=$asTask.MakeGenericMethod($t);$n=$m.Invoke($null,@($o));$n.Wait(-1)|Out-Null;$n.Result}","$eng=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()","if(!$eng){Write-Output 'ERR:no-ocr-pack';exit}","$f=Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:PDZ_IMG)) ([Windows.Storage.StorageFile])","$s=Await $f.OpenAsync([Windows.Storage.FileAccessMode]::Read) ([Windows.Storage.Streams.IRandomAccessStream])","$dec=Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])","$bmp=Await $dec.GetSoftwareBitmapAsync() ([Windows.Graphics.Imaging.SoftwareBitmap])","$res=Await $eng.RecognizeAsync($bmp) ([Windows.Media.Ocr.OcrResult])","[Console]::OutputEncoding=[Text.Encoding]::UTF8","Write-Output $res.Text"].join("; ");
@@ -466,8 +468,38 @@ function registerIpc() {
       if (/^ERR:no-ocr-pack/.test(t)) return { ok: false, error: "这台 Windows 缺中文识别语言包（设置 → 时间和语言 → 语言，加「中文」后重启电脑）。也可以直接用「粘贴文字」那条路。" };
       return { ok: true, text: t };
     } catch (er) { return { ok: false, error: "识别失败：" + (er.message || er) }; }
-  });
+  }
+  ipcMain.handle("smartfill:ocr", async (e, imgPath) => runOcr(imgPath));
   ipcMain.handle("smartfill:parse", (e, text) => ({ ok: true, parsed: smartfill.parseBizText(String(text || "")) }));
+
+  /* ---------- 文件夹批量投递·自动过筛（v0.2.19，大鱼反馈「操作太复杂」）---------- */
+  ipcMain.handle("folder_scan:pick", async () => {
+    // 仅供自动化联调：设置 PDZ_TEST_SCAN_DIR 时不弹文件夹框，直接用该目录
+    if (process.env.PDZ_TEST_SCAN_DIR) return { ok: true, path: process.env.PDZ_TEST_SCAN_DIR };
+    const opts = { title: "选要自动过筛的文件夹", properties: ["openDirectory"] };
+    const parent = win || BrowserWindow.getFocusedWindow() || null;
+    const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts);
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+    return { ok: true, path: r.filePaths[0] };
+  });
+  ipcMain.handle("folder_scan:run", async (e, dirPath) => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再用批量投递" };
+    const profiles = [];
+    const spaces = (prof && prof.spaces) || {};
+    for (const k of Object.keys(spaces)) {
+      if (spaces[k] && spaces[k].enabled && spaces[k].entity) {
+        profiles.push({ key: k, name: spaces[k].entity.name || "", tax_id: spaces[k].entity.tax_id || "" });
+      }
+    }
+    return folderScan.scanFolder(String(dirPath || ""), { profiles, ocrImage: runOcr });
+  });
+  ipcMain.handle("inbox:import-paths", (e, paths) => {
+    const prof = currentProfile();
+    if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再投递票据" };
+    if (!Array.isArray(paths) || !paths.length) return { ok: true, added: [], merged: [], skipped: [] };
+    return inbox.importFiles(profileDir(), prof, paths);
+  });
 
 
   ipcMain.handle("profile:import", async () => {

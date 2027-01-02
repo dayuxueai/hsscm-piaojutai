@@ -122,7 +122,7 @@
     $("wizNext").hidden = s === 1;
     $("wizNext").textContent = s === 5 ? "完成并保存" : "下一步";
     if (s === 2) renderStep2();
-    if (s === 3) renderEntities();
+    if (s === 3) { renderEntities(); wireSmartDrop(); }
     if (s === 4) renderStep4();
     if (s === 5) renderStep5();
     B.fitWindow();
@@ -308,16 +308,44 @@
     }
     return keys[0];
   }
-  function openSmartBox(mode) {
-    var box = $("wizSmartBox"), ta = $("wizSmartText");
-    box.hidden = false;
-    ta.value = "";
-    $("wizSmartHint").innerHTML = mode === "image"
-      ? "先选一张营业执照照片，图里的文字会取出来放这里——<b>检查错了直接改</b>，改好点下面填入"
-      : "把公司信息粘到这里<small>企查查、国家企业信用信息公示系统上的文字都可以直接复制</small>";
-    wmsg("wizMsgSmart", "", "");
+  /* 拖拽识别（v0.2.19，大鱼反馈「拖动放入再识别没有设计进去」）：
+     营业执照照片直接拖进智能卡任意位置 → 取文字放进文本框；也支持拖入纯文本。 */
+  function wireSmartDrop() {
+    var card = $("wizSmartCard");
+    if (!card || card.dataset.dropWired) return;
+    card.dataset.dropWired = "1";
+    ["dragenter", "dragover"].forEach(function (evn) {
+      card.addEventListener(evn, function (e) { e.preventDefault(); card.classList.add("dragging"); });
+    });
+    ["dragleave", "drop"].forEach(function (evn) {
+      card.addEventListener(evn, function () { card.classList.remove("dragging"); });
+    });
+    card.addEventListener("drop", async function (e) {
+      e.preventDefault();
+      var dt = e.dataTransfer;
+      if (!dt) return;
+      // 文件拖入：取第一张图片走 OCR
+      var f = dt.files && dt.files[0];
+      if (f) {
+        if (!/\.(png|jpe?g|bmp|webp)$/i.test(f.name || "")) { wmsg("wizMsgSmart", "err", "拖进来的是「" + (f.name || "文件") + "」，不是图片。只认 PNG / JPG / BMP 照片。"); return; }
+        await ocrImageFile(f.path);
+        return;
+      }
+      // 纯文本拖入：放进文本框
+      var text = dt.getData && dt.getData("text/plain");
+      if (text && trim(text)) { $("wizSmartText").value = trim(text); wmsg("wizMsgSmart", "", "文字已放进下面的框，核对一下，然后点「识别并填入表单」。"); }
+    });
+  }
+  async function ocrImageFile(path) {
+    if (!path) { wmsg("wizMsgSmart", "err", "这个拖入的图片读不了路径，请用「点这里选图片」。"); return; }
+    wmsg("wizMsgSmart", "", "识别中，几秒钟…");
+    try {
+      var o = await H.smartfillOcr(path);
+      if (!o || !o.ok) { wmsg("wizMsgSmart", "err", (o && o.error) || "识别失败。"); return; }
+      $("wizSmartText").value = o.text;
+      wmsg("wizMsgSmart", "", "图里的文字取出来了。检查一遍，错了直接改，然后点「识别并填入表单」。");
+    } catch (e2) { wmsg("wizMsgSmart", "err", "识别失败：" + e2.message); }
     B.fitWindow();
-    if (mode === "image") pickAndOcr();
   }
   async function pickAndOcr() {
     wmsg("wizMsgSmart", "", "选图后开始识别（用的是 Windows 自带识别，不上传）…");
@@ -325,14 +353,7 @@
     try { r = await H.smartfillPickImage(); } catch (e) { r = { ok: false, error: e.message }; }
     if (r && r.canceled) { wmsg("wizMsgSmart", "", ""); return; }
     if (!r || !r.ok) { wmsg("wizMsgSmart", "err", (r && r.error) || "选图失败。"); return; }
-    wmsg("wizMsgSmart", "", "识别中，几秒钟…");
-    try {
-      var o = await H.smartfillOcr(r.path);
-      if (!o || !o.ok) { wmsg("wizMsgSmart", "err", (o && o.error) || "识别失败。"); return; }
-      $("wizSmartText").value = o.text;
-      wmsg("wizMsgSmart", "", "图里的文字取出来了。检查一遍，错了直接改，然后点「识别并填入表单」。");
-    } catch (e2) { wmsg("wizMsgSmart", "err", "识别失败：" + e2.message); }
-    B.fitWindow();
+    await ocrImageFile(r.path);
   }
   async function smartApply() {
     var ta = $("wizSmartText");
@@ -588,9 +609,7 @@
     if (act === "wiz-ticket-add") { ev.preventDefault(); addTicketType(); return; }
     if (act === "wiz-ticket-restore") { ev.preventDefault(); restoreTicketType(el.getAttribute("data-t") || ""); return; }
     if (act === "wiz-ticket-reset") { ev.preventDefault(); resetTicketTypes(); return; }
-    if (act === "wiz-smart-paste") { ev.preventDefault(); openSmartBox("paste"); return; }
-    if (act === "wiz-smart-image") { ev.preventDefault(); openSmartBox("image"); return; }
-    if (act === "wiz-smart-close") { ev.preventDefault(); $("wizSmartBox").hidden = true; wmsg("wizMsgSmart", "", ""); return; }
+    if (act === "wiz-smart-pick") { ev.preventDefault(); pickAndOcr(); return; }
     if (act === "wiz-smart-apply") { ev.preventDefault(); smartApply(); return; }
     if (act === "wiz-ticket-off") { ev.preventDefault(); removeTicketType(el.getAttribute("data-t") || ""); return; }
     if (act === "wiz-top-add") { ev.preventDefault(); topChange(el.getAttribute("data-space"), el.getAttribute("data-t") || "", true); return; }

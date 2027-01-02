@@ -22,6 +22,10 @@ contextBridge.exposeInMainWorld("piaodazi", {
   smartfillPickImage: () => ipcRenderer.invoke("smartfill:pick-image"),
   smartfillOcr: (imgPath) => ipcRenderer.invoke("smartfill:ocr", imgPath),
   smartfillParse: (text) => ipcRenderer.invoke("smartfill:parse", text),
+  // v0.2.19 文件夹批量投递（自动过筛）
+  folderScanPick: () => ipcRenderer.invoke("folder_scan:pick"),
+  folderScanRun: (dirPath) => ipcRenderer.invoke("folder_scan:run", dirPath),
+  inboxImportPaths: (paths) => ipcRenderer.invoke("inbox:import-paths", paths),
   checkUscc: (code) => ipcRenderer.invoke("profile:checkUscc", code),
   // 打印页（返回 PDF 路径并打开）
   printDoc: (payload) => ipcRenderer.invoke("print:doc", payload),

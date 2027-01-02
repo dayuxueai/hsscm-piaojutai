@@ -139,6 +139,11 @@
   .sg-card span{display:block;font-size:12px;color:#7A8492;line-height:1.65}
   .ent{border:1px solid #E3E7EB;border-radius:12px;padding:14px 14px 8px;margin-bottom:12px;background:#FBFCFD}
   .smart-card{border:1px solid #C7D6F0;border-radius:12px;padding:12px 14px 8px;margin-bottom:12px;background:#F4F8FF}
+  .smart-drop{border:2px dashed #9FB7DC;border-radius:10px;padding:14px 12px 10px;text-align:center;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+  .smart-drop:hover,.smart-drop.on{border-color:#2F6FED;background:#F0F6FF}
+  .smart-card.dragging .smart-drop{border-color:#2F6FED;background:#EAF2FF}
+  .smart-drop b{display:block;font-size:13px;color:#1D3550;margin-top:6px}
+  .smart-drop span{display:block;font-size:11.5px;color:#8A93A0;margin-top:3px;line-height:1.5}
   .ent > b{display:block;font-size:13.5px;margin-bottom:2px}
   .ent > span.lb{display:block;font-size:12px;color:#8A93A0;margin-bottom:10px;line-height:1.6}
   .fld{margin-bottom:10px}
@@ -175,6 +180,20 @@
   .ibx-hd b{font-size:14px}
   .ibx-hd span{font-size:11.5px;color:#8A93A0}
   .ibx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .ibx-scan{border:1px solid #C7D6F0;border-radius:12px;background:#F4F8FF;padding:12px 14px;margin-bottom:12px}
+  .ibx-scan-hd{display:flex;align-items:center;gap:10px}
+  .ibx-scan-hd b{font-size:13px;color:#1D3550}
+  .ibx-scan-hd span{font-size:11.5px;color:#8A93A0;word-break:break-all}
+  .ibx-scan-sum{font-size:12px;color:#1D3550;margin:8px 0 4px;line-height:1.6}
+  .ibx-scan-list{max-height:280px;overflow:auto;border:1px solid #E3E7EB;border-radius:8px;background:#fff;margin-top:6px}
+  .ibx-scan-row{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-bottom:1px solid #EEF1F4;font-size:12px;color:#1D3550}
+  .ibx-scan-row:last-child{border-bottom:none}
+  .ibx-scan-row .v{display:block}
+  .ibx-scan-row.ok .v{color:#1D7A46;font-weight:600}
+  .ibx-scan-row.warn .v{color:#8A6A1A;font-weight:600}
+  .ibx-scan-row.info{color:#8A93A0}
+  .ibx-scan-row .fn{display:block;font-size:11px;color:#8A93A0;margin-top:2px;word-break:break-all}
+  .ibx-scan-tip{font-size:11.5px;color:#8A93A0;margin-left:10px;line-height:1.5}
   .ibx-filters{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
   .ibx-f{border:1px solid #D6DCE3;background:#fff;border-radius:999px;font-family:inherit;font-size:11.5px;padding:3px 9px;cursor:pointer;color:#4A525C}
   .ibx-f.on{border-color:#24425F;background:#24425F;color:#fff}
@@ -313,7 +332,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.18</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.19</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -450,17 +469,15 @@
         <p class="sub">给启用的每扇门填它自己的主体。带 * 的必填（税号填完自动校验校验位）；开户行、账号可以以后再补，开专票时才用得上。</p>
         <div class="smart-card" id="wizSmartCard">
           <p class="wiz-sub">懒得一项项打字？两招，<b>识别结果先给你看，你确认无误才填进表单</b><small>已填过的内容不会被覆盖</small></p>
-          <div class="apply-actions" style="margin-top:0">
-            <button type="button" class="btn-ghost" data-act="wiz-smart-paste">📋 粘贴文字，自动识别</button>
-            <button type="button" class="btn-ghost" data-act="wiz-smart-image">🖼 选营业执照照片识别</button>
+          <div class="smart-drop" id="wizSmartDrop" data-act="wiz-smart-pick" title="把营业执照照片拖到这里，或点这里选图片">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2F6FED" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.6" cy="9.6" r="1.7"/><path d="M21 15.2l-4.7-4.7L9 18.6"/><path d="M9.6 18l2.6-2.6 2 2"/></svg>
+            <b>营业执照照片：拖到这里，或点这里选图片</b>
+            <span>用的是 Windows 自带识别，图片不上传；选完图里的字会放到下面的框</span>
           </div>
-          <div id="wizSmartBox" hidden style="margin-top:10px">
-            <p class="wiz-sub" id="wizSmartHint">把公司信息粘到这里<small>企查查、国家企业信用信息公示系统上的文字都可以直接复制</small></p>
-            <textarea id="wizSmartText" rows="6" placeholder="把执照上 / 企查查上的文字原样粘进来就行，例如：&#10;（营业执照上的主体全称，原样复制）&#10;统一社会信用代码：共 18 位字母数字&#10;法定代表人：张三&#10;住所：省 市 区 ＋ 街道门牌&#10;类型：企业类型原样复制" style="width:100%;box-sizing:border-box;border:1px solid #D8DEE5;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;outline:none;background:#fff"></textarea>
-            <div class="apply-actions" style="margin-top:8px">
-              <button type="button" class="btn-ok" data-act="wiz-smart-apply">识别并填入表单（我先核对）</button>
-              <button type="button" class="btn-ghost" data-act="wiz-smart-close">收起</button>
-            </div>
+          <p class="wiz-sub" style="margin-top:10px">或者：把执照上 / 企查查上的文字<b>粘到下面的框</b><small>企查查、国家企业信用信息公示系统上的文字都可以直接复制</small></p>
+          <textarea id="wizSmartText" rows="6" placeholder="把执照上 / 企查查上的文字原样粘进来就行，例如：&#10;（营业执照上的主体全称，原样复制）&#10;统一社会信用代码：共 18 位字母数字&#10;法定代表人：张三&#10;住所：省 市 区 ＋ 街道门牌&#10;类型：企业类型原样复制" style="width:100%;box-sizing:border-box;border:1px solid #D8DEE5;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;outline:none;background:#fff"></textarea>
+          <div class="apply-actions" style="margin-top:8px">
+            <button type="button" class="btn-ok" data-act="wiz-smart-apply">识别并填入表单（我先核对）</button>
           </div>
           <p class="wiz-msg" id="wizMsgSmart"></p>
         </div>
@@ -552,7 +569,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.17";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.19";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
