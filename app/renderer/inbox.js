@@ -369,10 +369,7 @@
     var nSel = 0;
     (s.items || []).forEach(function (it) { if (it.status === "invoice" && it.subject) nSel++; });
     h += '<div class="apply-actions" style="margin-top:10px">' +
-      '<div class="ibx-import-wrap">' +
-      '<button type="button" class="btn-ok ibx-import-btn" data-act="inbox-scan-import"' + (s.importing ? " disabled" : "") + '>' + (s.importing ? "投递中…" : "勾选增加票据") + '</button>' +
-      '<span class="ibx-import-sub">自动核对</span>' +
-      '</div>' +
+      '<button type="button" class="btn-ok" data-act="inbox-scan-import"' + (s.importing ? " disabled" : "") + '>' + (s.importing ? "投递中…" : "勾选增加票据") + '</button>' +
       '<span class="ibx-scan-tip">勾选框默认勾上「主体对上」的票；想全要就自己把 ⚠ 的也勾上，不想要的取消勾。</span>' +
       '</div></div>';
     return h;

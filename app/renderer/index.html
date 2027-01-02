@@ -184,9 +184,6 @@
   .pdz-spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;margin-right:6px;vertical-align:-1px;animation:pdzSpin .8s linear infinite}
   @keyframes pdzSpin{to{transform:rotate(360deg)}}
   @keyframes pdzPulse{0%,100%{box-shadow:0 0 0 0 rgba(47,111,237,.35)}50%{box-shadow:0 0 0 7px rgba(47,111,237,0)}}
-  .ibx-import-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-  .ibx-import-btn{padding:7px 18px;font-size:12.5px}
-  .ibx-import-sub{font-size:11px;color:#8A93A0;letter-spacing:1px}
   .ibx-scan{border:1px solid #C7D6F0;border-radius:12px;background:#F4F8FF;padding:12px 14px;margin-bottom:12px}
   .ibx-scan-hd{display:flex;align-items:center;gap:10px}
   .ibx-scan-hd b{font-size:13px;color:#1D3550}
@@ -339,7 +336,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.20</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.21</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -576,7 +573,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.20";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.21";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",

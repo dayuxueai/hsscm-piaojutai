@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.20）
+- `app/`　Electron 桌面应用源码（v0.2.21）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.20.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.21.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,19 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.20.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.20.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.21.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.20 → v0.2.21（2027-01-02，导入按钮一行式微调）
+
+- **大鱼反馈**「勾选增加票据在一行，不能分行；自动核对删除」：过筛结果导入按钮删掉两行式包装（`.ibx-import-wrap/-btn/-sub`）与副行「自动核对」，恢复一行式主按钮「勾选增加票据」
+- 测试：folderscan 48、smartfill 27 回归全过；asar 对账 19 项 ✓
+- v0.2.21 安装包 SHA-256 a7c4d8c15ff51cc9e633b645f2a3399095c394d9fd4bb938602962e99c94f9d4
 
 ### v0.2.19 → v0.2.20（2027-01-02，统一投递入口 + 主体方向判断）
 
@@ -272,6 +278,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.21` 2027-01-02　导入按钮恢复一行式「勾选增加票据」，删「自动核对」副行
 - `v0.2.20` 2027-01-02　投递入口合并（文件直接收下+文件夹过筛二合一）+ 主体方向判断（销项/进项）+ 过筛按钮进度动效
 - `v0.2.19` 2027-01-02　文件夹批量投递（自动过筛：票据→主体→票种，勾选导入+要素预填）+ 智能填写拖拽/文本框改版 + 识别糊串修复
 - `v0.2.18` 2027-01-02　紧急修复：v0.2.17 安装包漏打包 smartfill.js 导致启动报错，本版补入（功能同 v0.2.17）
