@@ -369,7 +369,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.22</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.23</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -581,7 +581,9 @@
         </button>
       </div>
       <div class="ws-nav" id="wsNav"></div>
-      <div id="wsInbox" class="ws-pane"></div>
+      <div id="wsWork" class="ws-pane" hidden></div>
+      <div id="wsInbox" class="ws-pane" hidden></div>
+      <div id="wsAdvance" class="ws-pane" hidden></div>
       <div id="wsLedger" class="ws-pane" hidden></div>
       <div id="wsPrint" class="ws-pane" hidden></div>
       <div id="wsReconcile" class="ws-pane" hidden></div>
@@ -613,7 +615,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.22";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.23";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
@@ -704,7 +706,7 @@
     var sc = $("setupCard");
     if(sc) sc.hidden = name !== "setup";
     if(name === "login" || name === "verify") setTab(name, false);
-    if(name === "main"){ renderMain(); spEnter(); if(window.PDZSetup) window.PDZSetup.enter(); if(window.PDZInbox) window.PDZInbox.enter(); if(window.PDZLedger) window.PDZLedger.enter(); if(window.PDZPrint) window.PDZPrint.enter(); if(window.PDZReconcile) window.PDZReconcile.enter(); if(window.PDZReport) window.PDZReport.enter(); }
+    if(name === "main"){ renderMain(); spEnter(); if(window.PDZSetup) window.PDZSetup.enter(); if(window.PDZInbox) window.PDZInbox.enter(); if(window.PDZLedger) window.PDZLedger.enter(); if(window.PDZPrint) window.PDZPrint.enter(); if(window.PDZReconcile) window.PDZReconcile.enter(); if(window.PDZReport) window.PDZReport.enter(); if(window.PDZWork) window.PDZWork.enter(); if(window.PDZAdvance) window.PDZAdvance.enter(); }
     fitWindow();
   }
 
@@ -829,23 +831,35 @@
      各有自己的主色、称呼、导航和账；不同屏并排、不合账，只留门牌一键切换。 */
   var SP_KEYS = ["personal", "company"];
   var SP_NAME = { personal: "个人报销", company: "一人公司" };
+  // v0.2.23：一人公司（公账）是「一家公司」不是一本票据账——按最初设想的板块分：
+  //   工作台 / 票据箱 / 垫付报销（单独板块）/ 账目 / 应付 / 应收 / 打印
+  //   对账（流水佐证）并进 应付、应收；月度报表从 账目（或工作台）进
   var SP_NAV = {
     personal: [
-      { id: "inbox", label: "票据箱" },
-      { id: "reconcile", label: "报销核对" },
-      { id: "report", label: "报销汇总" },
-      { id: "print", label: "打印" }
+      { id: "inbox", label: "票据箱", pane: "wsInbox" },
+      { id: "reconcile", label: "报销核对", pane: "wsReconcile" },
+      { id: "report", label: "报销汇总", pane: "wsReport" },
+      { id: "print", label: "打印", pane: "wsPrint" }
     ],
     company: [
-      { id: "inbox", label: "票据箱" },
-      { id: "ledger", label: "账本" },
-      { id: "reconcile", label: "对账" },
-      { id: "report", label: "报表" },
-      { id: "print", label: "打印" }
+      { id: "work", label: "工作台", pane: "wsWork" },
+      { id: "inbox", label: "票据箱", pane: "wsInbox" },
+      { id: "advance", label: "垫付报销", pane: "wsAdvance" },
+      { id: "ledger", label: "账目", pane: "wsLedger" },
+      { id: "payable", label: "应付", pane: "wsReconcile" },
+      { id: "receivable", label: "应收", pane: "wsReconcile" },
+      { id: "print", label: "打印", pane: "wsPrint" }
     ]
   };
-  var SP_SLOT = { inbox: "wsInbox", ledger: "wsLedger", reconcile: "wsReconcile", report: "wsReport", print: "wsPrint" };
-  var SP_MOD = { inbox: "PDZInbox", ledger: "PDZLedger", reconcile: "PDZReconcile", report: "PDZReport", print: "PDZPrint" };
+  var SP_PANES = ["wsWork", "wsInbox", "wsAdvance", "wsLedger", "wsPrint", "wsReconcile", "wsReport"];
+  var SP_MOD = { inbox: "PDZInbox", ledger: "PDZLedger", reconcile: "PDZReconcile", report: "PDZReport", print: "PDZPrint", work: "PDZWork", advance: "PDZAdvance", payable: "PDZReconcile", receivable: "PDZReconcile" };
+  var TAB_VIEW = { reconcile: "full", payable: "payable", receivable: "unreceived" };
+  function spDefTab(k){ return k === "company" ? "work" : "inbox"; }
+  function spSyncView(){
+    var v = TAB_VIEW[spState.tab];
+    var m = window[SP_MOD[spState.tab]];
+    if(v && m && m.setView){ try { m.setView(v); } catch(e){} }
+  }
   var spState = { cur: "", tab: "inbox", profile: null };
 
   function spEnabled(){
@@ -888,23 +902,27 @@
         sub.textContent = dis ? "没启用（配置里可开）" : (nm || (s === "personal" ? "个人垫付的差旅 / 招待票" : "公司经营相关的票"));
       }
     });
-    // 导航页签随空间变
+    // 导航页签随空间变（company 的「月度报表」是从账目进的附加页，不占页签）
     var items = SP_NAV[k] || SP_NAV.personal;
-    if(!items.some(function(it){ return it.id === spState.tab; })) spState.tab = "inbox";
+    var extraRep = (k === "company" && spState.tab === "report");
+    if(!extraRep && !items.some(function(it){ return it.id === spState.tab; })) spState.tab = spDefTab(k);
     var nav = $("wsNav");
     if(nav){
       nav.innerHTML = items.map(function(it){
-        return '<button type="button" class="ws-tab' + (it.id === spState.tab ? " on" : "") + '" data-act="sp-tab" data-tab="' + it.id + '">' + it.label + '</button>';
+        var on = it.id === spState.tab || (spState.tab === "report" && it.id === "ledger");
+        return '<button type="button" class="ws-tab' + (on ? " on" : "") + '" data-act="sp-tab" data-tab="' + it.id + '">' + it.label + '</button>';
       }).join("");
     }
-    // 只显示当前页签的模块
-    Object.keys(SP_SLOT).forEach(function(id){
-      var el = $(SP_SLOT[id]);
-      if(el) el.hidden = id !== spState.tab;
+    // 只显示当前页签对应的面板（应付/应收共用 reconcile 面板，靠 view 分）
+    var act = items.filter(function(it){ return it.id === spState.tab; })[0];
+    var paneId = act ? act.pane : (spState.tab === "report" ? "wsReport" : items[0].pane);
+    SP_PANES.forEach(function(id){
+      var el = $(id);
+      if(el) el.hidden = id !== paneId;
     });
     window.__PDZSpace = k;
     if(notify){
-      ["PDZInbox", "PDZLedger", "PDZReconcile", "PDZReport", "PDZPrint"].forEach(function(nm){
+      ["PDZInbox", "PDZLedger", "PDZReconcile", "PDZReport", "PDZPrint", "PDZWork", "PDZAdvance"].forEach(function(nm){
         var m = window[nm];
         if(m && m.setSpace){ try { m.setSpace(k); } catch(e){} }
       });
@@ -912,14 +930,15 @@
     fitWindow();
   }
   function spEnter(){
-    if(!spState.cur) spState.cur = spSaved();
+    if(!spState.cur){ spState.cur = spSaved(); spState.tab = spDefTab(spState.cur); }
     window.__PDZSpace = spState.cur;
     spApply(false);
     spLoadProfile().then(function(){
       var en = spEnabled();
-      if(en.length && en.indexOf(spState.cur) < 0){ spState.cur = en[0]; spState.tab = "inbox"; }
+      if(en.length && en.indexOf(spState.cur) < 0){ spState.cur = en[0]; spState.tab = spDefTab(spState.cur); }
       window.__PDZSpace = spState.cur;
       spApply(true);
+      spSyncView();
     });
   }
   function spSwitchTo(k){
@@ -927,22 +946,28 @@
     var en = spEnabled();
     if(en.length && en.indexOf(k) < 0) return;
     spState.cur = k;
-    spState.tab = "inbox";
+    spState.tab = spDefTab(k);
     store(LS.space, k);
     if (H && H.shellSetSpace) { try { H.shellSetSpace(k); } catch(e){} }
     window.__PDZSpace = k;
     spApply(true);
+    spSyncView();
   }
   function spTab(tb){
     if(!tb || tb === spState.tab) return;
     spState.tab = tb;
     spApply(false);
     var m = window[SP_MOD[tb]];
-    if(m && m.enter){ try { m.enter(); } catch(e){} }
+    if(m){
+      var v = TAB_VIEW[tb];
+      if(v && m.setView){ try { m.setView(v); } catch(e){} }
+      if(m.enter){ try { m.enter(); } catch(e){} }
+    }
   }
   window.PDZShell = {
     current: function(){ return spState.cur || "personal"; },
     switchTo: spSwitchTo,
+    tab: spTab,
     refresh: function(){ return spLoadProfile().then(function(){ spApply(false); }); }
   };
 
@@ -1341,5 +1366,7 @@
 <script src="print.js"></script>
 <script src="reconcile.js"></script>
 <script src="report.js"></script>
+<script src="work.js"></script>
+<script src="advance.js"></script>
 </body>
 </html>

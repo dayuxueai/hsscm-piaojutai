@@ -721,7 +721,10 @@ function companyView(state, tickets, today, watch) {
         yellow: yellows.length,
         red: reds.length,
         confirmed_count: confirmed.length,
-        confirmed_amount: sumAmount(confirmed)
+        confirmed_amount: sumAmount(confirmed),
+        // v0.2.23：应付 / 应收 分开看时各用各的手填数
+        payable_count: pPay.length, payable_amount: sumAmount(pPay),
+        unreceived_count: pUnrecv.length, unreceived_amount: sumAmount(pUnrecv)
       },
       watch: { dirs: watchCfg.dirs.slice(), auto: watchCfg.auto },
       unimported: unimported.map((f) => ({

@@ -296,6 +296,7 @@
       }).join("");
 
     h += '<div class="ibx-bar">' + seg +
+      (window.PDZShell && st.space === "company" ? '<button type="button" class="mini-btn" data-act="rep-back-ledger">← 回账目</button>' : "") +
       '<label class="prt-lb" for="repMonth">区间</label><select id="repMonth" class="prt-sel">' + mopts + "</select>" +
       '<button type="button" class="mini-btn prt-go" data-act="rep-export"' + (st.busy ? " disabled" : "") + ">" +
       (st.busy ? "正在导出…" : "导出报表 Excel") + "</button></div>";
@@ -399,7 +400,8 @@
         st.space = rk;
         st.month = "all"; st.msg = { kind: "", text: "" };
         load(st.space).then(render);
-      } else if (act === "rep-export") { ev.preventDefault(); doExport(); }
+      } else if (act === "rep-back-ledger") { ev.preventDefault(); if (window.PDZShell && window.PDZShell.tab) window.PDZShell.tab("ledger"); }
+      else if (act === "rep-export") { ev.preventDefault(); doExport(); }
       else if (act === "rep-pick") { ev.preventDefault(); doPick(); }
     });
     el.addEventListener("change", function (ev) {

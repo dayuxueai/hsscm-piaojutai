@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.22）
+- `app/`　Electron 桌面应用源码（v0.2.23）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.22.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.23.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,25 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.22.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.22.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.23.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.22 → v0.2.23（2027-01-02，一人公司七页签 + 垫付报销单独板块 + 账目/应付/应收）
+
+- **大鱼反馈**「一人公司 = 票据箱 · 账本 · 对账 · 报表 · 打印 有问题……一人公司也涉及垫付报销，是单独一个板块。然后有自己的账目，应付，应收（先写代收，后更正为应收）」：
+  - 一人公司导航改 7 个页签：**工作台 · 票据箱 · 垫付报销 · 账目 · 应付 · 应收 · 打印**（`SP_NAV.company`，每项带 `pane`；`SP_PANES / SP_MOD / TAB_VIEW / spDefTab / spSyncView`）；个人报销门 4 页签不动；切门记住上次所在门、进公司门默认落工作台
+  - **工作台**（`app/renderer/work.js`、`#wsWork`、`window.PDZWork`）：4 个 KPI（应付待付总额 / 应收未收总额 / 垫付待报 / 票据待认领）+ 待办（红黄票据、对账黄红条、垫付未拿回，最多 4 条，各带「去处理」按钮 `wk-go` 一键跳页签）+ 进板块按钮行（投递票据/垫付报销/账目/应付/应收/月度报表）+ 还没佐证的手填往来小清单；只读汇总，垫付/对账变化后自动刷新
+  - **垫付报销**（主进程 `app/advance.js` + 渲染层 `app/renderer/advance.js` + IPC `advance:list/add/submit/pay/remove` + preload `advanceList/Add/Submit/Pay/Remove`，存 `userData/advance.json`）：类型 老板垫付 / 员工垫付 / 备用金；三态 `待报销 pending → 已报待付 submitted（自动单号 BX-YYMM-NNNN）→ 已付·核销 paid（打款日期/流水）`；编号 `DF-YYMM-NNNN`；校验（事由必填≤80、金额>0、日期 YYYY-MM-DD、备注≤200）；只有 pending 能删；金额一律以分存整数，写盘 .tmp+rename 原子写
+  - **应付 / 应收拆开看**（`app/renderer/reconcile.js` `setView("full"|"payable"|"unreceived")`）：同一套对账引擎，按页签过滤方向——应付看待付（含「已入账费用票 × 流水」行），应收看未收；手填表单方向由页签定（隐藏 `#rcvKind`、label/placeholder 随方向变），流水佐证 / 三行小计 / 差异待核 / 明细行 / 导出对账表按方向各算各的；主进程 `companyView.evidence.manual` 补 `payable_count / payable_amount / unreceived_count / unreceived_amount`，`totals` 补 `confirmed_payable / pending_payable / confirmed_unreceived / pending_unreceived`
+  - **账目 → 月度报表**：账本更名「账目」（公司自己的账：已入账票据台账 · 批次内序号与明细表同号 · 月度报表从这里进）；公司门工具条加「月度报表 →」（`data-act="led-report"`）进附加页（不占页签，页签仍高亮账目，`spState.tab="report"`）；报表页加「← 回账目」（`data-act="rep-back-ledger"`）；工作台也有「月度报表」直达
+  - 打包清单 `app/package.json` `build.files` 新增 `advance.js`；`app/renderer/**/*` 收录 advance.js / work.js
+- 测试：e2e 新增 space 42（七页签/工作台 KPI 与跳转/垫付三态与校验/账目↔报表往返/切门复位/重启记忆）、reconcile 80（拆应付/应收两视图后重写断言）、ledger 28、report 31、config 40、inbox 42、print 23 全过；单测新增 advance 27，其余 folderscan 48、smartfill 27、inbox 57、reconcile 39、ledger 29、report 20、impose 56、store 19、profile 24 全过；asar 对账 29 项 ✓；R48 脱敏扫描 0 命中
+- v0.2.23 安装包 SHA-256 e310c5e9ecb4d15a04196e5b253932c45a19c759771852b6af79217ad544c909
 
 ### v0.2.21 → v0.2.22（2027-01-02，双空间分家：个人报销 / 一人公司两扇门 + 界面做减法）
 
@@ -292,6 +304,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.23` 2027-01-02　一人公司七页签（工作台·票据箱·垫付报销·账目·应付·应收·打印）+ 工作台 KPI/待办一键去处理 + 垫付报销三态（待报销→已报待付→已付核销）+ 对账拆成应付/应收 + 账本更名账目与月度报表往返
 - `v0.2.22` 2027-01-02　双空间分家：个人报销 / 一人公司两扇门（门牌切换、各记各的账互不串门、记住上次所在门）；录票表单只留主要栏，「更多（选填）」折叠；设置 · 备份 · 打印校准收进折叠区
 - `v0.2.21` 2027-01-02　导入按钮恢复一行式「勾选增加票据」，删「自动核对」副行
 - `v0.2.20` 2027-01-02　投递入口合并（文件直接收下+文件夹过筛二合一）+ 主体方向判断（销项/进项）+ 过筛按钮进度动效

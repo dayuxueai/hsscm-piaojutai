@@ -109,7 +109,7 @@
   function render() {
     var el = $("wsLedger");
     if (!el) return;
-    var h = '<div class="ibx-hd"><b>账本</b><span>已入账票据的台账 · 批次内序号与明细表同号 · 两个空间分开看、不混账</span></div>';
+    var h = '<div class="ibx-hd"><b>账目</b><span>公司自己的账：已入账票据台账 · 批次内序号与明细表同号 · 月度报表从这里进</span></div>';
 
     if (!st.profile) {
       h += '<p class="ibx-empty">先把配置向导走完（至少要有一个主体），账本才知道按哪个主体归账。</p>';
@@ -139,7 +139,8 @@
 
     h += '<div class="ibx-bar">' + seg +
       '<label class="prt-lb" for="ledMonth">批次</label><select id="ledMonth" class="prt-sel">' + mopts + "</select>" +
-      '<button type="button" class="mini-btn prt-go" id="ledExport" data-act="led-export"' + (st.busy ? " disabled" : "") + ">" + (st.busy ? "正在导出…" : "导出 Excel 明细表") + "</button></div>";
+      '<button type="button" class="mini-btn prt-go" id="ledExport" data-act="led-export"' + (st.busy ? " disabled" : "") + ">" + (st.busy ? "正在导出…" : "导出 Excel 明细表") + "</button>" +
+      (st.space === "company" ? '<button type="button" class="mini-btn" data-act="led-report">月度报表 →</button>' : "") + "</div>";
 
     if (st.msg.text) h += '<p class="ibx-msg ' + esc(st.msg.kind) + '">' + esc(st.msg.text) + "</p>";
 
@@ -208,6 +209,8 @@
         load().then(render);
         return;
       }
+      var rep = ev.target && ev.target.closest ? ev.target.closest('[data-act="led-report"]') : null;
+      if (rep) { ev.preventDefault(); if (window.PDZShell && window.PDZShell.tab) window.PDZShell.tab("report"); return; }
       var ex = ev.target && ev.target.closest ? ev.target.closest('[data-act="led-export"]') : null;
       if (ex) { ev.preventDefault(); doExport(); }
     });

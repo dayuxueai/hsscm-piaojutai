@@ -39,6 +39,12 @@ contextBridge.exposeInMainWorld("piaodazi", {
   inboxSave: (payload) => ipcRenderer.invoke("inbox:save", payload),
   inboxDecide: (payload) => ipcRenderer.invoke("inbox:decide", payload),
   inboxOpen: (id) => ipcRenderer.invoke("inbox:open", id),
+  // v0.2.23 垫付报销（一人公司单独板块：老板/员工先替公司掏的钱）
+  advanceList: () => ipcRenderer.invoke("advance:list"),
+  advanceAdd: (payload) => ipcRenderer.invoke("advance:add", payload),
+  advanceSubmit: (payload) => ipcRenderer.invoke("advance:submit", payload),
+  advancePay: (payload) => ipcRenderer.invoke("advance:pay", payload),
+  advanceRemove: (payload) => ipcRenderer.invoke("advance:remove", payload),
   // v0.2 账本（已入账台账 + 导出 Excel 明细表）
   ledgerList: (payload) => ipcRenderer.invoke("ledger:list", payload),
   ledgerExport: (payload) => ipcRenderer.invoke("ledger:export", payload),

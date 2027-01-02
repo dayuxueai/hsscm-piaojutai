@@ -15,7 +15,8 @@
     personal: null,
     reimbChoice: null,
     msg: { kind: "", text: "" },
-    busy: false
+    busy: false,
+    view: "full" // v0.2.23：full（个人报销·报销核对）/ payable（一人公司·应付）/ unreceived（一人公司·应收）
   };
 
   function $(id) { return document.getElementById(id); }
@@ -83,16 +84,22 @@
   }
 
   /* ---------------- 一人公司 ---------------- */
-  function evidenceHtml(cv) {
+  function evidenceHtml(cv, dir) {
     if (!cv) return '<p class="ibx-empty">正在读流水佐证…</p>';
     var ev = cv.evidence, l = ev.latest, lag = ev.lag, cov = ev.coverage, mn = ev.manual;
+    if (dir === "payable" || dir === "unreceived") {
+      var dn = dir === "unreceived" ? "未收" : "待付";
+      var dc = dir === "unreceived" ? mn.unreceived_count : mn.payable_count;
+      var da = dir === "unreceived" ? mn.unreceived_amount : mn.payable_amount;
+      mn = Object.assign({}, mn, { count: dc || 0, amount: da || 0 });
+    }
     var levelCls = lag.level === "red" ? "red" : lag.level === "yellow" ? "yellow" : lag.level === "green" ? "green" : "gray";
     var h = '<div class="rcv-ev">';
     h += '<div class="rcv-evrow"><b>佐证</b><span>' +
       (l ? ("流水截至 " + esc(l.latest_trade_date) + " · 文件 " + esc(l.file_name) + " · 指纹 " + esc(ev.fingerprint8) + " · 导入 " + esc(fmtDate(l.imported_at))) : "还没导入流水（点「更新流水」选银行导出的 .xlsx / .csv）") +
       "</span></div>";
     h += '<div class="rcv-evrow"><b>覆盖</b><span>本次新增 ' + cov.added + " 条 · 累计 " + cov.total_rows + " 条 · 匹配 " + cov.matched_tickets + " 张费用票 · 未匹配支出 " + cov.unmatched_txs + " 条</span></div>";
-    h += '<div class="rcv-evrow"><b>手填</b><span>手填 ' + mn.count + " 条 ¥" + yuan(mn.amount) + "（全部待佐证）" + (mn.yellow || mn.red ? " · 其中超期未佐证 " + mn.red + " 条、到期未佐证 " + mn.yellow + " 条" : "") + "</span></div>";
+    h += '<div class="rcv-evrow"><b>手填</b><span>手填' + (dir === "payable" ? "待付" : dir === "unreceived" ? "未收" : "") + " " + mn.count + " 条 ¥" + yuan(mn.amount) + "（全部待佐证）" + ((mn.yellow || mn.red) && !dir ? " · 其中超期未佐证 " + mn.red + " 条、到期未佐证 " + mn.yellow + " 条" : "") + "</span></div>";
     h += '<div class="rcv-evrow"><b>状态</b><span><span class="ibx-badge ' + levelCls + '">' + esc(lag.label) + "</span> " +
       (lag.days ? "（滞后 " + lag.days + " 个工作日）" : "") + " " + esc(lag.text) + "</span></div>";
     h += '<div class="ibx-acts"><button type="button" class="mini-btn prt-go" data-act="rcv-pick"' + (st.busy ? " disabled" : "") + ">" +
@@ -135,8 +142,8 @@
   }
 
   /* R47 金额不符：差异待核 +《往来差异说明单》 */
-  function varianceHtml(cv) {
-    var vs = cv.variances || [];
+  function varianceHtml(cv, dir) {
+    var vs = (cv.variances || []).filter(function (v) { return !dir || v.kind === dir; });
     if (!vs.length) return "";
     var types = ["取整", "抹零", "优惠", "少打", "多打", "其他"];
     var h = '<div class="rcv-sub">差异待核 · 手填金额与流水不符（R47：不自动改数、不转正，走差异说明）</div>';
@@ -167,12 +174,13 @@
     return h;
   }
 
-  function formHtml() {
+  function formHtml(dir) {
     var d = today();
-    return '<div class="rcv-form"><div class="rcv-form-hd">手填一笔「未收 / 待付」<small>滞后才知道的往来可以先记，但只算「待佐证」，确认只由流水匹配完成（R43）</small></div>' +
+    var un = dir === "unreceived";
+    return '<div class="rcv-form"><div class="rcv-form-hd">手填一笔「' + (un ? "未收" : "待付") + '」<small>滞后才知道的往来可以先记，但只算「待佐证」，确认只由流水匹配完成（R43）</small></div>' +
+      '<input type="hidden" id="rcvKind" value="' + (un ? "unreceived" : "payable") + '">' +
       '<div class="ibx-grid">' +
-      '<div><label for="rcvKind">方向</label><select id="rcvKind"><option value="unreceived">未收（该收的钱）</option><option value="payable">待付（该付的钱）</option></select></div>' +
-      '<div><label for="rcvParty">对方名称</label><input id="rcvParty" placeholder="客户或供应商名称" maxlength="80"></div>' +
+      '<div><label for="rcvParty">' + (un ? "客户名称（该收谁的）" : "供应商名称（该付给谁）") + '</label><input id="rcvParty" placeholder="' + (un ? "如 A客户" : "如 德邦物流") + '" maxlength="80"></div>' +
       '<div><label for="rcvAmt">金额（元）</label><input id="rcvAmt" inputmode="decimal" placeholder="如 1250.00"></div>' +
       '<div><label for="rcvSubject">事由 / 科目</label><input id="rcvSubject" placeholder="如 货款 / 运费" maxlength="40"></div>' +
       '<div><label for="rcvOcc">发生日期</label><input id="rcvOcc" type="date" value="' + d + '"></div>' +
@@ -183,9 +191,10 @@
       '<span class="ibx-meta" style="margin:0;align-self:center">手填不能自己改成「已确认」；导入新流水后按 金额＋对方＋日期窗口 自动转正</span></div></div>';
   }
 
-  function manualTableHtml(cv) {
-    var rows = cv.rows || [];
-    if (!rows.length) return '<p class="ibx-empty">还没有未收/待付记录。上面先手填一笔（待佐证），或导入流水看费用票有没有对上。</p>';
+  function manualTableHtml(cv, dir) {
+    var rows = (cv.rows || []).filter(function (r) { return !dir || r.kind === dir; });
+    var un = dir === "unreceived";
+    if (!rows.length) return '<p class="ibx-empty">还没有' + (un ? "未收" : "待付") + '记录。上面先手填一笔（待佐证），或导入流水看对账结果。</p>';
     var h = '<div class="led-tbl-wrap"><table class="led-tbl rcv-tbl"><thead><tr>' +
       '<th style="width:32%">对方 / 事由</th><th style="width:18%;text-align:right">金额</th>' +
       '<th style="width:20%">来源 / 状态</th><th>发生 · 预计 · 依据</th></tr></thead><tbody>';
@@ -207,24 +216,34 @@
     return h;
   }
 
-  function companyHtml() {
+  function companyHtml(dir) {
     var cv = st.company;
-    var h = '<div class="ibx-bar">' + segHtml() + '<span class="ibx-meta" style="margin:0">两本账分开，不混流水</span></div>';
+    var un = dir === "unreceived";
+    var h = '<div class="ibx-bar">' + segHtml() + '<span class="ibx-meta" style="margin:0">' +
+      (un ? "公司该收的钱：未收明细（含代收货款、代垫运费应收）· 银行流水佐证" : "公司该付的钱：待付明细（供应商月结、合同应付）· 银行流水佐证") +
+      "</span></div>";
     if (st.msg.text) h += '<p class="ibx-msg ' + esc(st.msg.kind) + '">' + esc(st.msg.text) + "</p>";
     if (!cv) return h + '<p class="ibx-empty">正在读一人公司对账…</p>';
     (cv.alerts || []).forEach(function (a) {
       h += '<p class="rcv-alert ' + esc(a.level) + '"><b>' + esc(a.code) + "</b> " + esc(a.text) + "</p>";
     });
-    h += evidenceHtml(cv);
-    h += '<div class="ibx-meta">已入账费用票 × 流水：<b>已平 ' + cv.paidTickets.length + " 张</b> · 待补票 " + cv.unpaidTickets.length +
-      " 张；支出流水没找到对应票据 " + cv.missingTicketTxs.length + " 条</div>";
-    h += formHtml();
-    h += '<div class="rcv-sub">未收 / 待付明细（已确认与手填待佐证分开列，手填不冒充实账）</div>';
-    h += manualTableHtml(cv);
-    h += varianceHtml(cv);
+    h += evidenceHtml(cv, dir);
+    if (!un) {
+      h += '<div class="ibx-meta">已入账费用票 × 流水：<b>已平 ' + cv.paidTickets.length + " 张</b> · 待补票 " + cv.unpaidTickets.length +
+        " 张；支出流水没找到对应票据 " + cv.missingTicketTxs.length + " 条</div>";
+    }
+    h += formHtml(dir);
+    h += '<div class="rcv-sub">' + (un ? "未收明细" : "待付明细") + '（已确认与手填待佐证分开列，手填不冒充实账）</div>';
+    h += manualTableHtml(cv, dir);
+    h += varianceHtml(cv, dir);
+    var rows = (cv.rows || []).filter(function (r) { return r.kind === dir; });
+    var pendCount = rows.filter(function (r) { return r.status !== "已确认"; }).length;
+    var confCount = rows.filter(function (r) { return r.status === "已确认"; }).length;
     var t = cv.totals;
-    h += '<div class="rcv-foot">已确认小计 <b>¥' + yuan(t.confirmed) + "</b> ｜ 手填小计（待佐证 " + t.pending_count +
-      " 条） <b>¥" + yuan(t.pending) + "</b> ｜ 合计 <b>¥" + yuan(t.grand) + "</b></div>";
+    var conf = un ? t.confirmed_unreceived : t.confirmed_payable;
+    var pend = un ? t.pending_unreceived : t.pending_payable;
+    h += '<div class="rcv-foot">已确认小计 <b>¥' + yuan(conf) + "</b>（" + confCount + " 条） ｜ 手填小计（待佐证 " + pendCount +
+      " 条） <b>¥" + yuan(pend) + "</b> ｜ 合计 <b>¥" + yuan((conf || 0) + (pend || 0)) + "</b></div>";
     return h;
   }
 
@@ -435,13 +454,21 @@
   function render() {
     var el = $("wsReconcile");
     if (!el) return;
+    var isCo = st.space === "company";
+    var dir = st.view === "unreceived" ? "unreceived" : "payable";
+    var title = isCo ? (dir === "unreceived" ? "应收" : "应付") : "报销核对";
+    var sub = isCo
+      ? (dir === "unreceived"
+        ? "一人公司（公账）· 公司该收的钱：未收 + 代收货款 + 代垫运费应收 · 手填只算待佐证，流水对上了才算已确认"
+        : "一人公司（公账）· 公司该付的钱：待付 + 供应商月结 + 合同应付 · 手填只算待佐证，流水对上了才算已确认")
+      : "个人报销：票据×行程 · 不绑银行流水、不跑 R39–R47";
     if (!st.profile) {
-      el.innerHTML = '<div class="ibx"><div class="ibx-hd"><b>对账</b><span>先完成配置向导</span></div>' +
-        '<p class="ibx-empty">先把配置向导走完（至少要有一个主体），对账才知道按哪本账核。</p></div>';
+      el.innerHTML = '<div class="ibx"><div class="ibx-hd"><b>' + title + '</b><span>先完成配置向导</span></div>' +
+        '<p class="ibx-empty">先把配置向导走完（至少要有一个主体），' + title + '才知道按哪本账核。</p></div>';
       return;
     }
-    var body = st.space === "company" ? companyHtml() : personalHtml();
-    el.innerHTML = '<div class="ibx"><div class="ibx-hd"><b>对账</b><span>一人公司：流水佐证与未收/待付 · 个人报销：票据×行程 · 两空间分开看、不混账</span></div>' + body + "</div>";
+    var body = isCo ? companyHtml(dir) : personalHtml();
+    el.innerHTML = '<div class="ibx"><div class="ibx-hd"><b>' + title + '</b><span>' + sub + "</span></div>" + body + "</div>";
   }
 
   function val(id) { var el = $(id); return el ? String(el.value || "").trim() : ""; }
@@ -799,9 +826,21 @@
     if (H.reconcileGet) load().then(render);
   }
 
+  // v0.2.23：一人公司对账拆成 应付 / 应收 两个板块（同一套流水佐证，按方向分开看）
+  function setView(v) {
+    if (v !== "full" && v !== "payable" && v !== "unreceived") return;
+    if (v !== "full" && st.space !== "company") { st.space = "company"; }
+    if (v === "full" && st.space === "personal" && st.view === "full") return;
+    if (st.view === v) return;
+    st.view = v; st.msg = { kind: "", text: "" };
+    render();
+    if (H.reconcileGet) load().then(render);
+  }
+
   window.PDZReconcile = {
     enter: function () { bind(); return enter(); },
     setSpace: setSpace,
+    setView: setView,
     onInboxChanged: function () { return load().then(render); },
     _state: st
   };

@@ -17,6 +17,7 @@ const ledger = require("./ledger");
 const reconcile = require("./reconcile");
 const report = require("./report");
 const folderScan = require("./folder_scan");
+const advance = require("./advance");
 
 // 关闭硬件加速：办公类界面无需 GPU，也能避开部分机器/远程桌面下 GPU 进程起不来的问题
 app.disableHardwareAcceleration();
@@ -601,6 +602,13 @@ function registerIpc() {
     const msg = await shell.openPath(file);
     return msg ? { ok: false, error: msg } : { ok: true };
   });
+
+  /* ---------- 垫付报销（v0.2.23）：一人公司单独板块——老板/员工先替公司掏的钱 ---------- */
+  ipcMain.handle("advance:list", () => advance.listAdvance(profileDir()));
+  ipcMain.handle("advance:add", (e, payload) => advance.addAdvance(profileDir(), payload, { today: reconcile.todayStr() }));
+  ipcMain.handle("advance:submit", (e, payload) => advance.submitAdvance(profileDir(), payload, { today: reconcile.todayStr() }));
+  ipcMain.handle("advance:pay", (e, payload) => advance.payAdvance(profileDir(), payload, { today: reconcile.todayStr() }));
+  ipcMain.handle("advance:remove", (e, payload) => advance.removeAdvance(profileDir(), payload));
 
   /* ---------- 打印管家（v0.2）：已入账票据按「空间 + 批次」拼成 A4 横向 2×2 ---------- */
   ipcMain.handle("print:batches", () => {
