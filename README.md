@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.12）
+- `app/`　Electron 桌面应用源码（v0.2.13）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.12.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.13.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,20 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.12.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.12.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.13.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.12 → v0.2.13（2027-01-02，启动卡状态驱动改版 + 测试隔离修复）
+
+- **启动卡改版（大鱼 2027-01-02 反馈「这个设置让人误解」）**：主按钮按账号状态变化——没账号 → 「申请注册 · 一分钟开通」（点开申请表单）；已提交申请 → 「输入验证码 · 完成激活」；已激活未登录 → 「登录」；已登录 → 「进入工作台」；说明文案随状态给下一步指引（`renderEnter` 改为状态驱动，`data-act` 动态设 apply/to-verify/to-login/enter）
+- **账号行只做状态说明**：去掉与主按钮重复的「登录 / 申请注册 / 输入验证码」小链接（保留已登录时的「退出」）；文案改为「还没有账号 · 免费注册，数据只存这台电脑」「已提交申请 · 等验证码邮件」「已有账号 · 邮箱」
+- **测试隔离漏洞修复**：`e2e_v02_report / reconcile / ledger / inbox / auth` 此前直接读写真实应用数据目录 `%APPDATA%\票搭子`（启动卡残留过测试邮箱 `v02rp…@example.com`）；现全部加 `--user-data-dir` + `APPDATA` 覆盖，改用 `.build/e2e_appdata_*` 独立目录，永不碰真实数据
+- 测试：`e2e_v02_config.js` 33/33；`e2e_auth.js` 32→35 全过（断言对齐 v0.2「激活后先进配置向导」的行为；killTree 改按 PID，不再误杀用户在用的票搭子）。v0.2.13 安装包 SHA-256 ae7b399f42e4fdd4b914ceeb3da1aa73930deca57ec196a8b47abbc63da5308f
 
 ### v0.2.11 → v0.2.12（2027-01-02，注册引导修复）
 
@@ -214,6 +221,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.13` 2027-01-02　启动卡改版：主按钮按账号状态变（申请注册 / 输入验证码激活 / 登录 / 进入工作台），账号行只做状态说明不再重复入口；修自动化测试误写真实数据目录的漏洞
 - `v0.2.12` 2027-01-02　注册引导修复：「申请注册」链接此前误跳激活页导致收不到验证码；激活页新增「去申请注册拿验证码」入口与说明。功能同 v0.2.11
 - `v0.2.11` 2027-01-01　16.1 延迟报销 + 16.3 差旅标准：未报销池累计未报（跨月标黄 + 按发生月小计）；行程登记报销期间/单号并可撤销；提交报销检测历史未报→一起报（按发生月拆行归属）/只报本次留痕；跨期 T07/T08 提示；住宿/伙食超标 S01/S02 标黄 + 必填理由手工确认；台账与明细表加报销期间/报销批次列
 - `v0.2.10` 2027-01-01　16.2 差旅金额差异：个人报销行程登记实付（报销到账）+ 报销单号/支付流水号/回单截图引用；票面合计 − 实付自动算少打/多打（¥1 或 0.5% 内取整/抹零标正常差异）；选类型填原因导出《差旅报销差异说明单》PDF（HS_差旅差异说明单_年月_¥差额.pdf）

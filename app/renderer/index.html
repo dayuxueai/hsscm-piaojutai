@@ -311,7 +311,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.12</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.13</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -531,7 +531,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.12";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.13";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
@@ -697,14 +697,15 @@
       if(!note && s.online === false) note = "现在连不上账号服务，先用本机记住的登录态；联网后会自动核验。";
     } else if(a && a.pending && !a.activated){
       el.className = "acct";
-      html = '<span class="st"></span><span class="who">已提交申请 · 去邮箱收验证码</span><a data-act="to-verify">输入验证码</a>';
-      if(!note) note = "验证码会发到 " + esc(a.email) + "（10 分钟内有效，没收到先看垃圾箱）。";
+      html = '<span class="st"></span><span class="who">已提交申请 · 等验证码邮件（10 分钟内有效）</span>';
+      if(!note) note = "验证码已发到 " + esc(a.email) + "，没收到先看垃圾箱；点下面的按钮去填码激活。";
     } else if(a && a.activated){
       el.className = "acct";
-      html = '<span class="st"></span><span class="who">未登录 · ' + esc(a.email) + '</span><a data-act="to-login">登录</a>';
+      html = '<span class="st"></span><span class="who">已有账号 · ' + esc(a.email) + '</span>';
+      if(!note) note = "账号已激活过，输密码就能登录；激活一次，长期有效。";
     } else {
       el.className = "acct";
-      html = '<span class="st"></span><span class="who">账号：未激活</span><a data-act="apply">申请注册 →</a>';
+      html = '<span class="st"></span><span class="who">还没有账号 · 免费注册，数据只存这台电脑</span>';
     }
     el.innerHTML = html;
     var n = $("acctNote");
@@ -715,9 +716,29 @@
 
   function renderEnter(){
     var s = state.session;
-    var on = !!(s && s.loggedIn);
-    $("enterBtn").textContent = on ? "进入工作台" : "进入总登录";
-    $("enterNote").textContent = on ? "已记住登录，打开即用；票据数据只在本机。" : "激活一次，长期有效；日常使用不联网。";
+    var a = load(LS.acct);
+    var btn = $("enterBtn");
+    if(s && s.loggedIn){
+      btn.dataset.act = "enter";
+      btn.textContent = "进入工作台";
+      $("enterNote").textContent = "已记住登录，打开即用；票据数据只在本机。";
+      return;
+    }
+    if(a && a.pending && !a.activated){
+      btn.dataset.act = "to-verify";
+      btn.textContent = "输入验证码 · 完成激活";
+      $("enterNote").textContent = "验证码已发到 " + (a.email || "你填的邮箱") + "；10 分钟内有效，没收到先看垃圾箱。";
+      return;
+    }
+    if(a && a.activated){
+      btn.dataset.act = "to-login";
+      btn.textContent = "登录";
+      $("enterNote").textContent = "账号 " + (a.email || "") + " 已激活过，输密码即可；激活一次，长期有效。";
+      return;
+    }
+    btn.dataset.act = "apply";
+    btn.textContent = "申请注册 · 一分钟开通";
+    $("enterNote").textContent = "填邮箱、姓名提交申请 → 邮箱收 6 位验证码 → 设个密码。只收邮箱和姓名，不收手机号。";
   }
 
   function renderMain(){

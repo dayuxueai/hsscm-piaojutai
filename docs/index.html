@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.12</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.13</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.2.12</h3>
+        <h3>票搭子 v0.2.13</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.12.exe</li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.13.exe</li>
           <li><b>大小</b>　约 104.3 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">74add47b76310b2533b1169c3257085a11867021a6c708af52afb63e8eb8d5ab</span></li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">ae7b399f42e4fdd4b914ceeb3da1aa73930deca57ec196a8b47abbc63da5308f</span></li>
         </ul>
       </div>
       <div>
@@ -300,6 +300,14 @@
     <div class="log">
             <div class="log-row">
               <div class="log-row">
+              <div class="log-row">
+        <div class="log-v">v0.2.13<small>2027-01-02</small></div>
+        <ul>
+          <li><b>启动卡改版（大鱼反馈「设置让人误解」）</b>：主按钮不再固定叫「进入总登录」，而是<b>按账号状态变</b>——没账号 → 「申请注册 · 一分钟开通」；已提交申请 → 「输入验证码 · 完成激活」；已激活没登录 → 「登录」；已登录 → 「进入工作台」。每个状态下面那行说明也换成对应的下一步指引</li>
+          <li><b>账号行只做状态说明</b>：去掉和主按钮重复的「登录 / 申请注册 / 输入验证码」小链接（已登录时保留「退出」）；已激活未登录显示「已有账号 · 邮箱」，不再显示让人困惑的「未登录 · 邮箱」</li>
+          <li><b>修一个测试漏洞</b>：自动化测试此前直接读写真实应用数据目录（残留测试邮箱显示在启动卡上）；现全部改到独立测试目录，永不碰真实数据</li>
+        </ul>
+      </div>
         <div class="log-v">v0.2.12<small>2027-01-02</small></div>
         <ul>
           <li><b>注册引导修复</b>：登录页「先去申请注册」链接此前误跳到「激活并设密码」页，导致新用户只看到填验证码的框、收不到验证码邮件；现已正确跳转「申请注册」</li>
