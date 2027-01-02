@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.11）
+- `app/`　Electron 桌面应用源码（v0.2.12）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.11.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.12.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,19 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.11.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.11.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.12.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.11 → v0.2.12（2027-01-02，注册引导修复）
+
+- **修复**：登录页「还没有账号？先去申请注册 →」链接此前错误跳到「激活并设密码」页（`data-act="tab-verify"`），新用户被带到填验证码的页面，却没有任何「申请注册」入口，收不到验证码邮件（大鱼 2027-01-02 首次激活实测卡住）
+- **激活页引导**：验证码输入框下新增说明与「去申请注册拿验证码 →」入口（新 `data-act="go-apply"`：回启动卡并展开申请表单）；验证码栏为空点「完成并登录」时提示语同步指路；激活页底注加「还没申请过？」链接
+- 注册/激活服务端逻辑零改动；功能与 v0.2.11 完全一致。测试：e2e config 33/33；v0.2.12 安装包 SHA-256 74add47b76310b2533b1169c3257085a11867021a6c708af52afb63e8eb8d5ab
 
 ### v0.2.10 → v0.2.11（2027-01-01，16.1 延迟报销 + 16.3 差旅标准）
 
@@ -208,6 +214,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.12` 2027-01-02　注册引导修复：「申请注册」链接此前误跳激活页导致收不到验证码；激活页新增「去申请注册拿验证码」入口与说明。功能同 v0.2.11
 - `v0.2.11` 2027-01-01　16.1 延迟报销 + 16.3 差旅标准：未报销池累计未报（跨月标黄 + 按发生月小计）；行程登记报销期间/单号并可撤销；提交报销检测历史未报→一起报（按发生月拆行归属）/只报本次留痕；跨期 T07/T08 提示；住宿/伙食超标 S01/S02 标黄 + 必填理由手工确认；台账与明细表加报销期间/报销批次列
 - `v0.2.10` 2027-01-01　16.2 差旅金额差异：个人报销行程登记实付（报销到账）+ 报销单号/支付流水号/回单截图引用；票面合计 − 实付自动算少打/多打（¥1 或 0.5% 内取整/抹零标正常差异）；选类型填原因导出《差旅报销差异说明单》PDF（HS_差旅差异说明单_年月_¥差额.pdf）
 - `v0.2.9` 2027-01-01　对账补全：R44 绑定网银导出目录自动发现新流水（导入/忽略/自动导入，报表加「新流水未导入」角标）；R47 金额不符进「差异待核」不改数不转正，导出《往来差异说明单》PDF

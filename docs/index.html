@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.11</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.12</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.2.11</h3>
+        <h3>票搭子 v0.2.12</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.11.exe</li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.12.exe</li>
           <li><b>大小</b>　约 104.3 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">d022318b70964edd65ef6006f70f84226431c50384ee4951407eb417b6ebb5fb</span></li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">74add47b76310b2533b1169c3257085a11867021a6c708af52afb63e8eb8d5ab</span></li>
         </ul>
       </div>
       <div>
@@ -299,6 +299,14 @@
     </div>
     <div class="log">
             <div class="log-row">
+              <div class="log-row">
+        <div class="log-v">v0.2.12<small>2027-01-02</small></div>
+        <ul>
+          <li><b>注册引导修复</b>：登录页「先去申请注册」链接此前误跳到「激活并设密码」页，导致新用户只看到填验证码的框、收不到验证码邮件；现已正确跳转「申请注册」</li>
+          <li><b>激活页加引导</b>：验证码输入框下新增说明与「去申请注册拿验证码 →」入口；没填验证码就点「完成并登录」时，提示语也会指路「申请注册」</li>
+          <li>注册逻辑本身不变：申请注册（填邮箱/姓名/勾协议）→ 服务端当场发 6 位验证码邮件（10 分钟有效）→ 回激活页填码设密码；功能与 v0.2.11 完全一致</li>
+        </ul>
+      </div>
         <div class="log-v">v0.2.11<small>2027-01-01</small></div>
         <ul>
           <li><b>16.1 延迟报销：未报销池 + 报销期间</b>：个人报销页新增「<b>未报销池</b>」，每段出差一个待报行程包，跨月未报累积显示「累计未报 ¥X（N 笔）」，报表 KPI 与导出表格也带未报池</li>

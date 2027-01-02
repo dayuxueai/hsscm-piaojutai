@@ -311,7 +311,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.11</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.12</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -376,7 +376,7 @@
           <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
         </div>
         <p class="apply-msg" id="lgMsg"></p>
-        <p class="auth-foot">忘记密码：内测期暂不支持自助找回，请用注册邮箱写信到 690772031@qq.com 申请重置。<br>还没有账号？<button type="button" class="link-btn" data-act="tab-verify">先去申请注册，收到验证码再激活 →</button></p>
+        <p class="auth-foot">忘记密码：内测期暂不支持自助找回，请用注册邮箱写信到 690772031@qq.com 申请重置。<br>还没有账号？<button type="button" class="link-btn" data-act="go-apply">先去申请注册，收到验证码再激活 →</button></p>
       </div>
 
       <div id="paneVerify" hidden>
@@ -388,6 +388,7 @@
           <label for="vfCode">6 位验证码</label>
           <input type="text" class="code" id="vfCode" inputmode="numeric" maxlength="6" placeholder="邮件里的 6 位数字" autocomplete="one-time-code">
         </div>
+        <p class="auth-foot"><b>没收到验证码？</b>验证码不是在这里生成的：先去「申请注册」提交申请（填邮箱、姓名，勾协议），验证码会当场发到你填的邮箱（10 分钟内有效），再回来填码、设密码。<button type="button" class="link-btn" data-act="go-apply">去申请注册拿验证码 →</button></p>
         <div class="field">
           <label for="vfPwd">设一个登录密码</label>
           <input type="password" id="vfPwd" placeholder="至少 8 位，含字母和数字" autocomplete="new-password" maxlength="128">
@@ -401,7 +402,7 @@
           <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
         </div>
         <p class="apply-msg" id="vfMsg"></p>
-        <p class="auth-foot">验证码 10 分钟内有效、只能用一次；连错 5 次作废。没收到先看垃圾箱；确实没有的话，同一邮箱 24 小时后可重新提交申请。<br>已有账号？<button type="button" class="link-btn" data-act="tab-login">直接登录 →</button></p>
+        <p class="auth-foot">验证码 10 分钟内有效、只能用一次；连错 5 次作废。没收到先看垃圾箱；确实没有的话，同一邮箱 24 小时后可重新提交申请。<br>还没申请过？<button type="button" class="link-btn" data-act="go-apply">先去申请注册拿验证码 →</button>　已有账号？<button type="button" class="link-btn" data-act="tab-login">直接登录 →</button></p>
       </div>
     </div>
   </div>
@@ -530,7 +531,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.11";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.12";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
@@ -856,7 +857,7 @@
     var p1 = $("vfPwd").value || "";
     var p2 = $("vfPwd2").value || "";
     if(!EMAIL_RE.test(email)){ setMsg("vfMsg", "err", "邮箱格式不对，检查一下。"); return; }
-    if(!/^\d{6}$/.test(code)){ setMsg("vfMsg", "err", "验证码是邮件里的 6 位数字。"); return; }
+    if(!/^\d{6}$/.test(code)){ setMsg("vfMsg", "err", "验证码是邮件里的 6 位数字。还没收到邮件的话，先点上面「去申请注册拿验证码」，提交申请后验证码会发到你邮箱。"); return; }
     if(p1.length < 8 || p1.length > 128 || !/[A-Za-z]/.test(p1) || !/\d/.test(p1)){
       setMsg("vfMsg", "err", "密码至少 8 位，而且要同时有字母和数字。"); return;
     }
@@ -1031,6 +1032,12 @@
       e.preventDefault();
       showView("verify");
       $("vfCode").focus();
+      return;
+    }
+    if(act === "go-apply"){
+      e.preventDefault();
+      showView("home");
+      openApply();
       return;
     }
     if(act === "home"){
