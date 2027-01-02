@@ -11,6 +11,7 @@
     tickets: [],
     counts: {},
     profile: null,
+    space: (window.__PDZSpace === "company" ? "company" : "personal"), // v0.2.22：一扇门只看自己这本账
     filter: "all",
     editingId: null,
     confirmId: null,
@@ -32,17 +33,36 @@
     var neg = n < 0, a = Math.abs(n);
     return (neg ? "-" : "") + Math.floor(a / 100) + "." + String(a % 100).padStart(2, "0");
   }
+  var SP_ORDER = ["personal", "company"];
   function spaceName(k) { return k === "personal" ? "个人报销" : k === "company" ? "一人公司" : ""; }
   function colorWord(c) { return c === "green" ? "绿" : c === "yellow" ? "黄" : c === "red" ? "红" : "未判"; }
+  // 票据归属这扇门：已判定的按 space；还没录要素的空白票（space 为空）算当前这扇门刚投进来的
+  function inSpace(t) { return !t.space || t.space === st.space; }
+  function curEntity() {
+    var sp = (st.profile && st.profile.spaces && st.profile.spaces[st.space]) || null;
+    return (sp && sp.entity) || {};
+  }
 
   function msg(kind, text) { st.msg = { kind: kind || "", text: text || "" }; }
 
   /* ---------------- 取数 ---------------- */
+  function countOf(list) {
+    var c = { all: 0, green: 0, yellow: 0, red: 0, booked: 0, returned: 0, rejected: 0, staged: 0 };
+    list.forEach(function (t) {
+      if (t.status === "booked") { c.booked++; c.green++; }
+      else if (t.status === "returned") c.returned++;
+      else if (t.status === "rejected") c.rejected++;
+      else { c.staged++; if (t.color === "red") c.red++; else if (t.color === "yellow") c.yellow++; else c.green++; }
+      c.all++;
+    });
+    return c;
+  }
   async function refresh() {
     var r = null;
     try { r = await H.inboxList(); } catch (e) { r = { ok: false, tickets: [] }; }
     st.tickets = (r && r.tickets) || [];
-    st.counts = (r && r.counts) || {};
+    // v0.2.22 空间隔离：计数只算当前这扇门的票
+    st.counts = countOf(st.tickets.filter(inSpace));
     if (st.editingId && !st.tickets.some(function (t) { return t.id === st.editingId; })) st.editingId = null;
     if (st.confirmId && !st.tickets.some(function (t) { return t.id === st.confirmId; })) st.confirmId = null;
     // 票据箱变了（投递/入账/退回/剔除）→ 通知下面的打印管家重读批次，不然它还显示旧数
@@ -59,8 +79,22 @@
         if (pr && pr.ok && pr.profile) st.profile = pr.profile;
       } catch (e) {}
     }
+    if (window.__PDZSpace === "personal" || window.__PDZSpace === "company") st.space = window.__PDZSpace;
     await refresh();
     render();
+  }
+
+  // 门牌切换时由壳调：换空间 = 清筛选/关着编辑器和过筛面板，重读本空间这本账
+  function setSpace(k) {
+    if (k !== "personal" && k !== "company") return;
+    if (st.space === k) return;
+    st.space = k;
+    st.filter = "all";
+    st.editingId = null;
+    st.confirmId = null;
+    st.scan = null;
+    st.msg = { kind: "", text: "" };
+    refresh().then(render);
   }
 
   /* ---------------- 选项 ---------------- */
@@ -112,14 +146,15 @@
     })).join("");
     if (f.purpose && purs.indexOf(f.purpose) < 0) purOpts += '<option value="' + esc(f.purpose) + '" selected>' + esc(f.purpose) + '（不在清单）</option>';
 
-    var buyerOpts = ['<option value="">— 选主体，自动填抬头 —</option>'];
-    enabledSpaces().forEach(function (k) {
-      var e = ((st.profile.spaces[k] || {}).entity) || {};
-      var sel = f.buyer_tax && String(e.tax_id || "").toUpperCase() === f.buyer_tax ? " selected" : "";
-      buyerOpts.push('<option value="' + k + '"' + sel + '>' + esc(spaceName(k)) + ' · ' + esc(e.name || "（未填）") + '</option>');
-    });
+    // v0.2.22 双空间分家：抬头固定为当前这扇门的主体，不再跨门选择；空白票自动带入抬头
+    var ent = curEntity();
+    var entName = ent.name || "";
+    var entTax = String(ent.tax_id || "").toUpperCase();
+    var buyerOpts = '<option value="' + st.space + '" selected>' + esc(spaceName(st.space)) + ' · ' + esc(entName || "（未填主体）") + '</option>';
+    var prefName = f.buyer_name || entName;
+    var prefTax = f.buyer_tax || entTax;
 
-    var maxN = maxChars(t.space);
+    var maxN = maxChars(st.space);
     var statusOpts = ["正常", "作废", "红冲"].map(function (x) {
       return '<option value="' + x + '"' + ((f.status || "正常") === x ? " selected" : "") + '>' + x + '</option>';
     }).join("");
@@ -134,22 +169,24 @@
       '<div class="ibx-grid">' +
         '<div><label>票种 *</label><select data-f="ticket_type">' + typeOpts + '</select></div>' +
         '<div><label>开票日期</label><input data-f="invoice_date" placeholder="2027-01-05" maxlength="10" value="' + esc(f.invoice_date || "") + '"></div>' +
-        '<div><label>发票号码</label><input data-f="invoice_no" placeholder="数电票 20 位 / 纸质票 8 位" maxlength="30" value="' + esc(f.invoice_no || "") + '"><small>同号会被判重复（R03）</small></div>' +
+        '<div><label>发票号码</label><input data-f="invoice_no" placeholder="数电票 20 位 / 纸质票 8 位" maxlength="30" value="' + esc(f.invoice_no || "") + '"></div>' +
         '<div><label>价税合计（元）*</label><input data-f="amount_total" inputmode="decimal" placeholder="128.00" maxlength="14" value="' + esc(yuan(f.amount_total)) + '"></div>' +
         '<div><label>销方名称</label><input data-f="seller_name" placeholder="卖东西给你的一方" maxlength="60" value="' + esc(f.seller_name || "") + '"></div>' +
-        '<div><label>销方税号</label><input data-f="seller_tax" placeholder="选填" maxlength="20" value="' + esc(f.seller_tax || "") + '"></div>' +
-        '<div class="full"><label>购方主体（抬头在谁名下，就归哪扇门）</label><select id="ibxBuyerSel">' + buyerOpts.join("") + '</select></div>' +
-        '<div><label>购方名称</label><input data-f="buyer_name" placeholder="发票抬头" maxlength="60" value="' + esc(f.buyer_name || "") + '"></div>' +
-        '<div><label>购方税号 *</label><input data-f="buyer_tax" placeholder="18 位" maxlength="18" value="' + esc(f.buyer_tax || "") + '"><small>决定归到个人报销还是一人公司（R01）</small></div>' +
-        '<div><label>不含税金额（选填）</label><input data-f="amount_net" inputmode="decimal" placeholder="0.00" maxlength="14" value="' + esc(yuan(f.amount_net)) + '"></div>' +
-        '<div><label>税额（选填）</label><input data-f="tax" inputmode="decimal" placeholder="0.00" maxlength="14" value="' + esc(yuan(f.tax)) + '"><small>两项都填才校「合计=不含税+税额」（R05）</small></div>' +
-        '<div><label>票面状态</label><select data-f="status">' + statusOpts + '</select></div>' +
-        '<div><label>用途 *</label><select data-f="purpose">' + purOpts + '</select><small>银行转账要用这个词（R21）</small></div>' +
+        '<div><label>用途 *</label><select data-f="purpose">' + purOpts + '</select></div>' +
+        '<div class="full"><label>购方主体（抬头固定在「' + esc(spaceName(st.space)) + '」这扇门）</label><select id="ibxBuyerSel">' + buyerOpts + '</select></div>' +
+        '<div><label>购方名称</label><input data-f="buyer_name" placeholder="发票抬头" maxlength="60" value="' + esc(prefName) + '"></div>' +
+        '<div><label>购方税号 *</label><input data-f="buyer_tax" placeholder="18 位" maxlength="18" value="' + esc(prefTax) + '"></div>' +
         '<div class="full"><label>备注 = 详情（银行回单摘要，最多 ' + maxN + ' 字）</label><input data-f="note" id="ibxNote" maxlength="' + maxN + '" placeholder="用途-对象-期间（例：餐费-客户张总一行3人-12月）" value="' + esc(f.note || "") + '"><small id="ibxNoteCnt">' + String(f.note || "").length + ' / ' + maxN + ' 字</small></div>' +
-        '<div class="full"><label>项目 / 税目（选填）</label><input data-f="item" placeholder="餐饮服务 / *运输服务*客运服务费" maxlength="60" value="' + esc(f.item || "") + '"></div>' +
       '</div>' +
+      '<details class="ibx-more"><summary>更多（选填，不填也能判）</summary><div class="ibx-grid">' +
+        '<div><label>销方税号</label><input data-f="seller_tax" placeholder="选填" maxlength="20" value="' + esc(f.seller_tax || "") + '"></div>' +
+        '<div><label>不含税金额（选填）</label><input data-f="amount_net" inputmode="decimal" placeholder="0.00" maxlength="14" value="' + esc(yuan(f.amount_net)) + '"></div>' +
+        '<div><label>税额（选填）</label><input data-f="tax" inputmode="decimal" placeholder="0.00" maxlength="14" value="' + esc(yuan(f.tax)) + '"></div>' +
+        '<div><label>票面状态</label><select data-f="status">' + statusOpts + '</select></div>' +
+        '<div class="full"><label>项目 / 税目（选填）</label><input data-f="item" placeholder="餐饮服务 / *运输服务*客运服务费" maxlength="60" value="' + esc(f.item || "") + '"></div>' +
+      '</div></details>' +
       '<div class="ibx-acts">' +
-        '<button type="button" class="mini-btn" data-act="inbox-save" style="background:#24425F;color:#fff;border-color:#24425F;padding:5px 12px">保存并判定</button>' +
+        '<button type="button" class="mini-btn ibx-save-btn" data-act="inbox-save">保存并判定</button>' +
         '<button type="button" class="mini-btn" data-act="inbox-cancel">取消</button>' +
         (t.file ? '<button type="button" class="mini-btn" data-act="inbox-open" data-id="' + esc(t.id) + '">打开原件</button>' : "") +
       '</div>' +
@@ -236,6 +273,7 @@
 
   function visible() {
     return st.tickets.filter(function (t) {
+      if (!inSpace(t)) return false; // v0.2.22：两扇门的票不混着看
       switch (st.filter) {
         case "yellow": return t.status === "staged" && t.color === "yellow";
         case "red": return t.status === "staged" && t.color === "red";
@@ -277,7 +315,7 @@
     ];
 
     var h = '<div class="ibx">' +
-      '<div class="ibx-hd"><b>票据箱</b><span>投递 → 四道关 → 三色出口</span></div>' +
+      '<div class="ibx-hd"><b>票据箱</b><span>' + esc(spaceName(st.space)) + ' · 投递 → 四道关 → 三色出口</span></div>' +
       '<div class="ibx-bar">' +
         '<button type="button" class="btn-ok ibx-scan-btn' + (st.scan && st.scan.busy ? " busy" : "") + '" id="ibxScanBtn" data-act="inbox-scan" style="padding:8px 16px;font-size:12.5px"' + (st.busy || (st.scan && st.scan.busy) ? " disabled" : "") + '>' +
           (st.scan && st.scan.busy ? '<span class="pdz-spin"></span>正在过筛' + (st.scan.progress ? " " + st.scan.progress.done + "/" + st.scan.progress.total : "…") : "投递票据（选文件夹自动过筛）") +
@@ -306,7 +344,7 @@
     if (st.busy) return;
     st.busy = true; render();
     var r = null;
-    try { r = await H.inboxImportPaths(paths); } catch (e) { r = { ok: false, error: "投递失败（" + ((e && e.message) || e) + "）" }; }
+    try { r = await H.inboxImportPaths(paths, st.space); } catch (e) { r = { ok: false, error: "投递失败（" + ((e && e.message) || e) + "）" }; }
     st.busy = false;
     if (!r || !r.ok) { msg("err", (r && (r.error || ((r.errors || []).map(function (x) { return x.message; }).join("；"))) || "投递失败")); render(); return; }
     var parts = [];
@@ -322,7 +360,7 @@
 
   async function doNew() {
     var r = null;
-    try { r = await H.inboxNew(); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
+    try { r = await H.inboxNew(st.space); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
     if (!r || !r.ok) { msg("err", (r && r.error) || "建不了手填票"); render(); return; }
     msg("", "已新建一张手填票，把票面要素填上。");
     st.filter = "all";
@@ -347,11 +385,14 @@
     var types = Object.keys(c.by_type || {});
     if (types.length) h += '<p class="ibx-scan-sum">票种归类：' + types.map(function (t) { return esc(t) + " " + c.by_type[t]; }).join("、") + '</p>';
     h += '<div class="ibx-scan-list" id="ibxScanList">';
+    var otherSpace = { personal: 0, company: 0 };
     (s.items || []).forEach(function (it) {
       if (it.status === "invoice") {
+        // v0.2.22 分家：过筛出来的票按主体归门，另一扇门的票不在本门里勾选投递
+        if (it.subject && it.subject !== st.space) { otherSpace[it.subject] = (otherSpace[it.subject] || 0) + 1; return; }
         var f = it.fields || {};
         var dirLabel = it.direction === "out" ? "销项（我们开出的票）" : "进项（我们收到的票）";
-        var subj = it.subject ? (spaceName(it.subject) + " · " + dirLabel) : "与配置主体对不上";
+        var subj = it.subject ? (dirLabel) : "税号/名称不在配置主体里";
         var cls = it.subject ? "ok" : "warn";
         h += '<div class="ibx-scan-row ' + cls + '">' +
           '<input type="checkbox"' + (it.subject ? " checked" : "") + ' data-file="' + esc(it.file) + '" style="margin-top:2px">' +
@@ -366,6 +407,10 @@
       }
     });
     h += '</div>';
+    SP_ORDER.forEach(function (k) {
+      if (k === st.space || !otherSpace[k]) return;
+      h += '<p class="ibx-scan-sum" id="ibxScanOther">另有 ' + otherSpace[k] + ' 张属于「' + esc(spaceName(k)) + '」——切到「' + esc(spaceName(k)) + '」那扇门再投，不会串门。</p>';
+    });
     var nSel = 0;
     (s.items || []).forEach(function (it) { if (it.status === "invoice" && it.subject) nSel++; });
     h += '<div class="apply-actions" style="margin-top:10px">' +
@@ -413,7 +458,7 @@
     s.importing = true;
     render();
     var r = null;
-    try { r = await H.inboxImportPaths(checked); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
+    try { r = await H.inboxImportPaths(checked, st.space); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
     if (!r || !r.ok) { if (s) s.importing = false; msg("err", (r && r.error) || "投递失败"); render(); return; }
     // 按文件名把过筛出的要素预填到新票上（只填有值的字段）
     var byName = {};
@@ -527,5 +572,5 @@
     }
   });
 
-  window.PDZInbox = { enter: enter, refresh: async function () { await refresh(); render(); }, state: function () { return st; } };
+  window.PDZInbox = { enter: enter, setSpace: setSpace, refresh: async function () { await refresh(); render(); }, state: function () { return st; } };
 })();

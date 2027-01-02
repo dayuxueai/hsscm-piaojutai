@@ -67,6 +67,7 @@
         if (pr && pr.ok && pr.profile) st.profile = pr.profile;
       } catch (e) {}
     }
+    if (window.__PDZSpace === "personal" || window.__PDZSpace === "company") st.space = window.__PDZSpace;
     if (!st.space) st.space = pickSpace();
     // 先按当前空间取一遍（也可能只拿到计数），再定空间
     await load();
@@ -200,7 +201,9 @@
       if (sp) {
         ev.preventDefault();
         if (sp.disabled) return;
-        st.space = sp.getAttribute("data-space");
+        var k = sp.getAttribute("data-space");
+        if (window.PDZShell) { window.PDZShell.switchTo(k); return; } // v0.2.22：空间切换统一走顶部门牌
+        st.space = k;
         st.month = "all"; st.msg = { kind: "", text: "" };
         load().then(render);
         return;
@@ -216,8 +219,16 @@
     });
   }
 
+  function setSpace(k) {
+    if (k !== "personal" && k !== "company") return;
+    if (st.space === k) return;
+    st.space = k; st.month = "all"; st.msg = { kind: "", text: "" };
+    load().then(render);
+  }
+
   window.PDZLedger = {
     enter: function () { bind(); return enter(); },
+    setSpace: setSpace,
     onInboxChanged: function () { return load().then(render); },
     _state: st
   };

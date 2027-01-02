@@ -65,6 +65,7 @@
     if (!st.profile) {
       try { var pr = await H.profileGet(); if (pr && pr.ok && pr.profile) st.profile = pr.profile; } catch (e) {}
     }
+    if (window.__PDZSpace === "personal" || window.__PDZSpace === "company") st.space = window.__PDZSpace;
     if (!st.space) st.space = pickSpace();
     await load();
     render();
@@ -750,7 +751,11 @@
       var btn = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
       if (!btn || btn.disabled) return;
       var act = btn.getAttribute("data-act");
-      if (act === "rcv-space") { st.space = btn.getAttribute("data-space"); st.msg = { kind: "", text: "" }; st.reimbChoice = null; render(); }
+      if (act === "rcv-space") {
+        var ck = btn.getAttribute("data-space");
+        if (window.PDZShell) { window.PDZShell.switchTo(ck); return; } // v0.2.22：空间切换统一走顶部门牌
+        st.space = ck; st.msg = { kind: "", text: "" }; st.reimbChoice = null; render();
+      }
       else if (act === "rcv-add") doManual();
       else if (act === "tr-add") doTrip();
       else if (act === "rcv-pick") doPick();
@@ -786,8 +791,17 @@
     });
   }
 
+  function setSpace(k) {
+    if (k !== "personal" && k !== "company") return;
+    if (st.space === k) return;
+    st.space = k; st.reimbChoice = null; st.msg = { kind: "", text: "" };
+    render();
+    if (H.reconcileGet) load().then(render);
+  }
+
   window.PDZReconcile = {
     enter: function () { bind(); return enter(); },
+    setSpace: setSpace,
     onInboxChanged: function () { return load().then(render); },
     _state: st
   };

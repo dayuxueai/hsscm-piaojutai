@@ -286,6 +286,20 @@ function gateTicket(t, all, profile) {
   return t;
 }
 
+/* v0.2.22 双空间分家：票据投递/手填时落在哪扇门就归哪扇门（空白票保留归属，不在两扇门里两头露）；
+   一旦录了要素，最终归属仍由购方税号判定（R01）。 */
+function isBlankTicket(t) {
+  return !!(t && t.rules && t.rules.length === 1 && t.rules[0].code === "待填");
+}
+function stampSpace(t, space) {
+  if ((space === "personal" || space === "company") && isBlankTicket(t)) t.space = space;
+}
+function gateKeep(t, all, profile) {
+  const before = t.space;
+  gateTicket(t, all, profile);
+  if (!t.space && before && isBlankTicket(t)) t.space = before;
+}
+
 /* ---------------- 对外操作 ---------------- */
 function listInbox(dir) {
   const r = loadInbox(dir);
@@ -301,7 +315,7 @@ function listInbox(dir) {
   return { ok: r.ok !== false, errors: r.errors || [], tickets, counts };
 }
 
-function importFiles(dir, profile, filePaths) {
+function importFiles(dir, profile, filePaths, space) {
   const r = loadInbox(dir);
   if (r.ok === false) return { ok: false, errors: r.errors };
   const tickets = r.tickets;
@@ -321,22 +335,24 @@ function importFiles(dir, profile, filePaths) {
     try { if (!fs.existsSync(dst)) fs.copyFileSync(src, dst); } catch (e) { skipped.push({ name: base, reason: "复制失败：" + (e.message || e) }); continue; }
     const t = newTicket(tickets, { name: base, ext: ext.slice(1), sha256: sha, size });
     gateTicket(t, tickets, profile);
+    stampSpace(t, space);
     tickets.push(t);
     added.push(t);
   }
   // 新票可能与既有票重复（R03/R04/R16），重判一遍待认领的票，保证列表颜色准（已入账的不动）
   for (const t of tickets) {
-    if (t.status === STATUS.STAGED) gateTicket(t, tickets, profile);
+    if (t.status === STATUS.STAGED) gateKeep(t, tickets, profile);
   }
   saveInbox(dir, tickets);
   return { ok: true, added, merged, skipped };
 }
 
-function createEmpty(dir, profile) {
+function createEmpty(dir, profile, space) {
   const r = loadInbox(dir);
   if (r.ok === false) return { ok: false, errors: r.errors };
   const t = newTicket(r.tickets, null);
   gateTicket(t, r.tickets, profile);
+  stampSpace(t, space);
   r.tickets.push(t);
   saveInbox(dir, r.tickets);
   return { ok: true, ticket: t };
@@ -356,7 +372,7 @@ function saveTicket(dir, profile, payload) {
   t.fields = f;
   t.updated_at = new Date().toISOString();
   // 重新判定：这张票 + 其他还在待认领的票（已入账/退回/剔除的不动）
-  for (const x of r.tickets) { if (x.status === STATUS.STAGED) gateTicket(x, r.tickets, profile); }
+  for (const x of r.tickets) { if (x.status === STATUS.STAGED) gateKeep(x, r.tickets, profile); }
   const g = t;
   if (g.status === STATUS.STAGED && g.color === COLOR.GREEN) {
     g.status = STATUS.BOOKED;
@@ -405,7 +421,7 @@ function decide(dir, profile, payload) {
   if (act === "reopen") {
     if (t.status === STATUS.BOOKED) return { ok: false, error: "已入账的票不能放回待认领" };
     t.status = STATUS.STAGED;
-    gateTicket(t, r.tickets, profile);
+    gateKeep(t, r.tickets, profile);
     t.decisions.push({ at: now, action: "reopen", note: "放回待认领重新判定" });
     t.updated_at = now;
     saveInbox(dir, r.tickets);

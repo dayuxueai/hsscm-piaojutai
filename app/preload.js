@@ -26,13 +26,16 @@ contextBridge.exposeInMainWorld("piaodazi", {
   folderScanPick: () => ipcRenderer.invoke("folder_scan:pick"),
   folderScanRun: (target) => ipcRenderer.invoke("folder_scan:run", target),
   onScanProgress: (cb) => ipcRenderer.on("folder-scan-progress", (_e, d) => { try { cb(d); } catch (err) {} }),
-  inboxImportPaths: (paths) => ipcRenderer.invoke("inbox:import-paths", paths),
+  inboxImportPaths: (paths, space) => ipcRenderer.invoke("inbox:import-paths", paths, space),
+  // v0.2.22 双门分家：上次所在的门（主进程 ui.json 同步落盘；启动时一次性读入，切门时写回）
+  shellSpace: (() => { try { return ipcRenderer.sendSync("shell:get-space") || ""; } catch (e) { return ""; } })(),
+  shellSetSpace: (space) => { try { ipcRenderer.send("shell:set-space", space); } catch (e) {} },
   checkUscc: (code) => ipcRenderer.invoke("profile:checkUscc", code),
   // 打印页（返回 PDF 路径并打开）
   printDoc: (payload) => ipcRenderer.invoke("print:doc", payload),
   // v0.2 票据箱（本机）
   inboxList: () => ipcRenderer.invoke("inbox:list"),
-  inboxNew: () => ipcRenderer.invoke("inbox:new"),
+  inboxNew: (space) => ipcRenderer.invoke("inbox:new", space),
   inboxSave: (payload) => ipcRenderer.invoke("inbox:save", payload),
   inboxDecide: (payload) => ipcRenderer.invoke("inbox:decide", payload),
   inboxOpen: (id) => ipcRenderer.invoke("inbox:open", id),

@@ -155,7 +155,7 @@
         <h1>有搭子，<br>不费事。</h1>
         <p class="lead">票搭子是给跑外勤的业务员和一人公司做的本地软件：把票丢进一个文件夹，它替你识别、去重、归类、对账，再把一沓票排成 A4 一页四张。断网也能用，票据不上传。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.21</a>
+          <a class="btn btn-primary" href="#download">下载 Windows 版 v0.2.22</a>
           <a class="btn btn-ghost" href="#how">先看它怎么工作</a>
         </div>
         <p class="small">Windows 10 / 11（64 位） · 不含捆绑 · 卸载即清干净</p>
@@ -267,16 +267,16 @@
     </div>
     <div class="dl">
       <div>
-        <h3>票搭子 v0.2.21</h3>
+        <h3>票搭子 v0.2.22</h3>
         <p class="sub">Windows 10 / 11（64 位）· 安装版 · 汉塑供应链智能体-票据台 · 有搭子，不费事。</p>
         <div class="dl-actions">
           <a class="btn btn-primary" href="https://github.com/dayuxueai/hsscm-piaojutai/releases/latest" rel="noopener">下载安装包（.exe）</a>
           <a class="btn btn-ghost" href="https://github.com/dayuxueai/hsscm-piaojutai/releases" rel="noopener">全部版本与更新日志</a>
         </div>
         <ul class="dl-list">
-          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.21.exe</li>
+          <li><b>文件名</b>　PiaoDaZi-Setup-0.2.22.exe</li>
           <li><b>大小</b>　约 104.7 MB</li>
-          <li><b>校验（SHA-256）</b><span class="sha" id="sha">a7c4d8c15ff51cc9e633b645f2a3399095c394d9fd4bb938602962e99c94f9d4</span></li>
+          <li><b>校验（SHA-256）</b><span class="sha" id="sha">f6540909560c1a3c8a9217bfe2e0e755ccaaec046b0a4aa4ece4d599a005e639</span></li>
         </ul>
       </div>
       <div>
@@ -298,12 +298,20 @@
       <p class="sec-p">打开软件时，它会读一次公告文件：有新版就有更新条，没有就显示「已是最新版本」。不用重新下载整个软件。</p>
     </div>
     <div class="log">
-            <div class="log-row">
+      <div class="log-row">
+        <div class="log-v">v0.2.22<small>2027-01-02</small></div>
+        <ul>
+          <li><b>两扇门分家</b>：<b>个人报销</b>与<b>一人公司</b>彻底拆成两个单独的操作界面——顶部门牌一点就切，哪扇门亮着就只办哪扇门的事；两扇门各记各的账（票据箱、账本、对账、报表、打印批次互不串门），上次在哪扇门下次回来还在那扇门</li>
+          <li><b>界面做减法</b>：录票表单只留主要栏（票种、日期、票号、金额、销方、用途、购方主体/名称/税号、备注），其余收进「更多（选填）」；「设置 · 备份 · 打印校准」收进底部折叠区，平时不占地方</li>
+        </ul>
+      </div>
+      <div class="log-row">
         <div class="log-v">v0.2.21<small>2027-01-02</small></div>
         <ul>
           <li><b>界面微调</b>：过筛结果里的导入按钮恢复一行式「勾选增加票据」，删去副行「自动核对」说明</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.20<small>2027-01-02</small></div>
         <ul>
           <li><b>投递入口合并</b>：「投递票据（选文件）」与「批量投递」合并成一个按钮「投递票据（选文件夹自动过筛）」——选文件直接收下，选文件夹自动过筛，一个入口全搞定</li>
@@ -312,6 +320,7 @@
           <li><b>导入按钮改两行式</b>：主按钮「勾选增加票据」+ 副行「自动核对」小字说明，清爽不占地</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.19<small>2027-01-02</small></div>
         <ul>
           <li><b>批量投递（大鱼反馈「比用户自己贴票还费时费力」）</b>：票据箱新增「批量投递（选文件夹自动过筛）」——指定一个文件夹，程序自动认出哪些是票（PDF 文本层 / 图片系统识别）、<b>主体对不对</b>（购方税号/名称与配置主体比对，报销人、车牌号暂留）、<b>是什么票种</b>，归类统计后勾选一键进票据箱，票号/日期/金额/抬头<b>要素自动预填</b>，你再逐张核对</li>
@@ -319,11 +328,13 @@
           <li><b>识别修复</b>：营业执照 OCR 糊串不再认错——公司名剥掉「名称称/型」残渣、地址在整段连串里也能提出来（大鱼截图实修）</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.18<small>2027-01-02</small></div>
         <ul>
           <li><b>紧急修复</b>：v0.2.17 安装包漏打包一个新文件，装上会启动报错（Cannot find module smartfill）；本版修复，功能与 v0.2.17 完全相同</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.17<small>2027-01-02</small></div>
         <ul>
           <li><b>主体建档智能填写（大鱼反馈「手动填太浪费时间」）</b>：第 3 步新增两条快路——<b>粘贴文字</b>（企查查/公示网复制）或<b>选营业执照照片</b>（Windows 自带识别，图片不上传），自动认出公司名、信用代码、法人、地址填进表单；<b>识别结果先给你看，你确认无误才填入</b>，已填过的内容不会被覆盖</li>
@@ -332,21 +343,25 @@
           <li><b>备注栏说明</b>：第 4 步详情字数上限改为选填说明（默认 80 字，一般不用动）</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.16<small>2027-01-02</small></div>
         <ul>
           <li><b>向导第 1 步再简化（大鱼反馈「用户和我都提供不了 json 文件」）</b>：首次启动向导彻底去掉「导入配置包」字样，只留「我是新用户，开始配置」一个入口；搬家用的「恢复配置包」收进设置页（「导出配置包」旁边），需要的人才碰到</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.15<small>2027-01-02</small></div>
         <ul>
           <li><b>向导第 1 步改版（大鱼反馈「导入配置包是什么意思」）</b>：主按钮改为「我是新用户，开始配置（几分钟填完）」；「导入配置包」降级为底部小链接，并说明用途——只有换新电脑/从别的机器搬配置才用，没有就忽略</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.14<small>2027-01-02</small></div>
         <ul>
           <li><b>协议可看了（大鱼反馈「点不开就是欺骗」）</b>：申请注册勾选行的《用户协议》《隐私政策》此前只是纯文本、点不动；现在点书名号会用系统浏览器打开协议全文（协议页早已发布在落地页 terms.html / privacy.html）</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.13<small>2027-01-02</small></div>
         <ul>
           <li><b>启动卡改版（大鱼反馈「设置让人误解」）</b>：主按钮不再固定叫「进入总登录」，而是<b>按账号状态变</b>——没账号 → 「申请注册 · 一分钟开通」；已提交申请 → 「输入验证码 · 完成激活」；已激活没登录 → 「登录」；已登录 → 「进入工作台」。每个状态下面那行说明也换成对应的下一步指引</li>
@@ -354,6 +369,7 @@
           <li><b>修一个测试漏洞</b>：自动化测试此前直接读写真实应用数据目录（残留测试邮箱显示在启动卡上）；现全部改到独立测试目录，永不碰真实数据</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.12<small>2027-01-02</small></div>
         <ul>
           <li><b>注册引导修复</b>：登录页「先去申请注册」链接此前误跳到「激活并设密码」页，导致新用户只看到填验证码的框、收不到验证码邮件；现已正确跳转「申请注册」</li>
@@ -361,6 +377,7 @@
           <li>注册逻辑本身不变：申请注册（填邮箱/姓名/勾协议）→ 服务端当场发 6 位验证码邮件（10 分钟有效）→ 回激活页填码设密码；功能与 v0.2.11 完全一致</li>
         </ul>
       </div>
+      <div class="log-row">
         <div class="log-v">v0.2.11<small>2027-01-01</small></div>
         <ul>
           <li><b>16.1 延迟报销：未报销池 + 报销期间</b>：个人报销页新增「<b>未报销池</b>」，每段出差一个待报行程包，跨月未报累积显示「累计未报 ¥X（N 笔）」，报表 KPI 与导出表格也带未报池</li>

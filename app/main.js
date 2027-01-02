@@ -448,6 +448,18 @@ function registerIpc() {
   ipcMain.handle("profile:backup-info", () => profileStore.backupInfo(profileDir()));
   ipcMain.handle("profile:restore-backup", () => profileStore.restoreBackup(profileDir()));
 
+  // v0.2.22 双门分家：记住上次所在的门（ui.json 同步落盘——localStorage 延迟几秒才写盘，强杀/崩溃会丢）
+  ipcMain.on("shell:get-space", (e) => {
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(profileDir(), "ui.json"), "utf8"));
+      e.returnValue = (j && (j.space === "company" || j.space === "personal")) ? j.space : "";
+    } catch (er) { e.returnValue = ""; }
+  });
+  ipcMain.on("shell:set-space", (e, space) => {
+    if (space !== "personal" && space !== "company") return;
+    try { fs.writeFileSync(path.join(profileDir(), "ui.json"), JSON.stringify({ space: String(space), updated_at: new Date().toISOString() }), "utf8"); } catch (er) {}
+  });
+
   // 主体建档智能填写（v0.2.17）：营业执照图片 → Windows 自带 OCR 出文字（零外部依赖）；缺中文语言包时提示走粘贴路线
   ipcMain.handle("smartfill:pick-image", async () => {
     const opts = { title: "选营业执照照片", filters: [{ name: "图片", extensions: ["png", "jpg", "jpeg", "bmp", "webp"] }], properties: ["openFile"] };
@@ -506,11 +518,11 @@ function registerIpc() {
     };
     return folderScan.scanPaths(list, { profiles, ocrImage: runOcr, onProgress, folderLabel: label });
   });
-  ipcMain.handle("inbox:import-paths", (e, paths) => {
+  ipcMain.handle("inbox:import-paths", (e, paths, space) => {
     const prof = currentProfile();
     if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再投递票据" };
     if (!Array.isArray(paths) || !paths.length) return { ok: true, added: [], merged: [], skipped: [] };
-    return inbox.importFiles(profileDir(), prof, paths);
+    return inbox.importFiles(profileDir(), prof, paths, space);
   });
 
 
@@ -563,10 +575,10 @@ function registerIpc() {
   /* ---------- 票据箱（v0.2）：投递 → 四道关 → 三色出口 ---------- */
   ipcMain.handle("inbox:list", () => inbox.listInbox(profileDir()));
 
-  ipcMain.handle("inbox:new", () => {
+  ipcMain.handle("inbox:new", (e, space) => {
     const prof = currentProfile();
     if (!prof) return { ok: false, error: "先完成配置向导（至少要有一个主体），再手填票据" };
-    return inbox.createEmpty(profileDir(), prof);
+    return inbox.createEmpty(profileDir(), prof, space);
   });
 
   ipcMain.handle("inbox:save", (e, payload) => {

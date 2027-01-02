@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.21）
+- `app/`　Electron 桌面应用源码（v0.2.22）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.21.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.22.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,27 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.21.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.21.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.22.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.21 → v0.2.22（2027-01-02，双空间分家：个人报销 / 一人公司两扇门 + 界面做减法）
+
+- **大鱼反馈 ①「个人报销与一人公司是完全隔开的两个单独操作界面，互不影响，只留切换入口」**：
+  - 工作台改「两扇门」：`#mainCard` 顶部两扇门牌（个人报销琥珀色 `#A25C17` / 一人公司藏青色 `#24425F`），亮着的那扇是当前操作的空间，另一扇就是切换入口（`[data-act="sp-door"]` / `PDZShell.switchTo`）
+  - 每扇门一套导航页签：个人报销 = 票据箱 · 报销核对 · 报销汇总 · 打印；一人公司 = 票据箱 · 账本 · 对账 · 报表 · 打印（`SP_NAV` / `SP_SLOT` / `spTab`）
+  - 两扇门各记各的账：投递 / 手填 / 过筛导入按当前门盖章 `space`（主进程 `inbox.js` `stampSpace / gateKeep`）；票据箱、台账、对账、报表、打印管家全部按当前门过滤（各模块 `setSpace(k)`）；过筛时另一扇门主体的票不列进本门，只提示「另有 N 张属于「X」——切到那扇门再投，不会串门」；录票时购方主体只列当前门主体
+  - 模块内旧的空间分段按钮统一隐藏（`.led-seg{display:none!important}`），旧按钮点击改为 `PDZShell.switchTo(k)` 整门切换
+  - 记门牌：切门写主进程 `ui.json`（`shell:set-space` / preload `shellSpace` 同步读取），重启后回到上次所在的门
+- **大鱼反馈 ②「及时是主旨，界面太多按钮、太多要填的东西就不简洁」**：
+  - 录票表单只留主要字段（票种 / 开票日期 / 发票号码 / 价税合计 / 销方名称 / 用途 / 购方主体 / 购方名称 / 购方税号 / 备注），销方税号、不含税、税额、票面状态、项目收进「更多（选填，不填也能判）」折叠区；购方抬头按当前门自动带出
+  - 「设置 · 备份 · 打印校准」全部收进底部 `<details class="ws-more">` 折叠区；旧 `.ws-grid` 模块介绍卡删除
+- 测试：e2e config 40、inbox 42、print 23、reconcile 65、ledger 27、report 31 全过；模块单测 folderscan 48、smartfill 27、inbox 57、reconcile 39、ledger 29、report 20、impose 56、store 19、profile 24 全过；asar 对账 26 项 ✓
+- v0.2.22 安装包 SHA-256 f6540909560c1a3c8a9217bfe2e0e755ccaaec046b0a4aa4ece4d599a005e639
 
 ### v0.2.20 → v0.2.21（2027-01-02，导入按钮一行式微调）
 
@@ -278,6 +292,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.22` 2027-01-02　双空间分家：个人报销 / 一人公司两扇门（门牌切换、各记各的账互不串门、记住上次所在门）；录票表单只留主要栏，「更多（选填）」折叠；设置 · 备份 · 打印校准收进折叠区
 - `v0.2.21` 2027-01-02　导入按钮恢复一行式「勾选增加票据」，删「自动核对」副行
 - `v0.2.20` 2027-01-02　投递入口合并（文件直接收下+文件夹过筛二合一）+ 主体方向判断（销项/进项）+ 过筛按钮进度动效
 - `v0.2.19` 2027-01-02　文件夹批量投递（自动过筛：票据→主体→票种，勾选导入+要素预填）+ 智能填写拖拽/文本框改版 + 识别糊串修复

@@ -8,7 +8,9 @@
 
   var st = {
     loaded: false,
-    batches: [],
+    batches: [],      // 全部批次（两扇门）
+    mine: [],         // v0.2.22：只算当前这扇门的批次
+    space: (window.__PDZSpace === "company" ? "company" : "personal"),
     profile: null,
     sel: "",
     busy: false,
@@ -36,8 +38,10 @@
       st.batches = [];
       st.loaded = true;
     }
-    if (!st.batches.some(function (b) { return keyOf(b) === st.sel; })) {
-      st.sel = st.batches.length ? keyOf(st.batches[0]) : "";
+    // v0.2.22 分家：打印管家只管当前这扇门的批次
+    st.mine = st.batches.filter(function (b) { return b.space === st.space; });
+    if (!st.mine.some(function (b) { return keyOf(b) === st.sel; })) {
+      st.sel = st.mine.length ? keyOf(st.mine[0]) : "";
     }
   }
 
@@ -48,13 +52,21 @@
         if (pr && pr.ok && pr.profile) st.profile = pr.profile;
       } catch (e) {}
     }
+    if (window.__PDZSpace === "personal" || window.__PDZSpace === "company") st.space = window.__PDZSpace;
     await refresh();
     render();
   }
 
+  function setSpace(k) {
+    if (k !== "personal" && k !== "company") return;
+    if (st.space === k) return;
+    st.space = k; st.sel = ""; st.last = null; st.msg = { kind: "", text: "" };
+    refresh().then(render);
+  }
+
   function curBatch() {
     var k = st.sel;
-    for (var i = 0; i < st.batches.length; i++) if (keyOf(st.batches[i]) === k) return st.batches[i];
+    for (var i = 0; i < st.mine.length; i++) if (keyOf(st.mine[i]) === k) return st.mine[i];
     return null;
   }
 
@@ -103,14 +115,14 @@
       el.innerHTML = '<div class="ibx">' + h + "</div>";
       return;
     }
-    if (!st.batches.length) {
-      h += '<p class="ibx-empty">还没有已入账的票据。先在上面「票据箱」里把票确认入账（绿色过四道关会自动入账），再回来拼版打印。</p>';
+    if (!st.mine.length) {
+      h += '<p class="ibx-empty">还没有已入账的票据。先在「票据箱」里把票确认入账（绿色过四道关会自动入账），再回来拼版打印。</p>';
       el.innerHTML = '<div class="ibx">' + h + "</div>";
       return;
     }
 
     var cur = curBatch();
-    var opts = st.batches.map(function (b) {
+    var opts = st.mine.map(function (b) {
       var k = keyOf(b);
       var label = b.spaceName + " · " + b.month + " · " + b.count + " 张 · ¥" + yuan(b.amount) + (b.missing ? "（" + b.missing + " 张缺原件）" : "");
       return '<option value="' + esc(k) + '"' + (k === st.sel ? " selected" : "") + ">" + esc(label) + "</option>";
@@ -163,6 +175,7 @@
 
   window.PDZPrint = {
     enter: function () { bind(); return enter(); },
+    setSpace: setSpace,
     // 票据箱有变动时由 inbox.js 调：重新读批次并重画（不动用户当前选中的批次）
     onInboxChanged: function () { return enter(); },
     refresh: refresh,

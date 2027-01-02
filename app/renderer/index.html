@@ -114,6 +114,39 @@
   .ws-note{margin:16px 0 10px;padding:12px 14px;border:1px solid #E1E6EC;border-radius:11px;background:#F8FAFC;font-size:12.5px;color:#5A6470;line-height:1.7}
   .ws-foot{padding:12px 22px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
+  /* ===== v0.2.22 双空间分家：两扇门 + 两套界面 + 一个切换入口 ===== */
+  #mainCard{--sp:#24425F;--sp-bg:#EEF3F8;--sp-line:#D3DFEC}
+  #mainCard.sp-personal{--sp:#A25C17;--sp-bg:#FBF2E5;--sp-line:#EED9BB}
+  #mainCard.sp-company{--sp:#24425F;--sp-bg:#EEF3F8;--sp-line:#D3DFEC}
+  #mainCard.sp-personal .logo{background:var(--sp)}
+  .doors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}
+  .door{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1.5px solid #E3E7EB;background:#FAFBFC;border-radius:14px;padding:11px 13px 10px;cursor:pointer;font-family:inherit;text-align:left}
+  .door b{font-size:14px;font-weight:600;color:#5B6674;line-height:1.3}
+  .door-sub{font-size:11.5px;color:#9AA3AF;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .door .door-tag{position:absolute;right:11px;top:10px;font-size:10.5px;color:#9AA3AF;border:1px solid #E6EAEE;border-radius:5px;padding:1px 5px;background:#fff}
+  .door:hover{border-color:#C9D3DD}
+  .door.on{border-color:var(--sp);background:var(--sp-bg);box-shadow:0 1px 3px rgba(16,24,40,.06)}
+  .door.on b{color:var(--sp)}
+  .door.on .door-sub{color:#6B7480}
+  .door.on .door-tag{color:var(--sp);border-color:var(--sp-line)}
+  .door.off{opacity:.42;cursor:not-allowed}
+  .ws-nav{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 12px;padding-bottom:10px;border-bottom:1px solid #EEF1F4}
+  .ws-tab{border:1px solid transparent;background:transparent;color:#6B7480;font-family:inherit;font-size:12.5px;font-weight:500;padding:6px 13px;border-radius:8px;cursor:pointer}
+  .ws-tab:hover{background:#F5F7FA}
+  .ws-tab.on{background:var(--sp-bg);color:var(--sp);border-color:var(--sp-line);font-weight:600}
+  .ws-pane{margin-top:2px}
+  .ws-more{margin:2px 0 6px;border-top:1px solid #EEF1F4;padding-top:12px}
+  .ws-more summary{cursor:pointer;font-size:12px;color:#8A93A0;outline:none;user-select:none}
+  .ws-more summary:hover{color:var(--sp)}
+  .ws-more .ws-foot{padding:12px 0 4px}
+  /* 空间切换统一收在顶部门牌：模块内不再重复放空间开关（保留在 DOM 里给旧交互兜底） */
+  .led-seg{display:none!important}
+  #mainCard .prt-go,#mainCard .btn-ok,#mainCard .ibx-save-btn{background:var(--sp);border-color:var(--sp);color:#fff}
+  .ibx-more{margin-top:8px}
+  .ibx-more summary{cursor:pointer;font-size:12px;color:#8A93A0;outline:none;user-select:none;padding:2px 0}
+  .ibx-more summary:hover{color:var(--sp)}
+  .ibx-more .ibx-grid{margin-top:6px}
+
   /* ===== v0.2 配置向导 / 工作台配置区 ===== */
   .wiz{padding:22px 24px 20px}
   .wiz-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -336,7 +369,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.21</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.22</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -539,32 +572,39 @@
     <div class="ws-body">
       <div class="ws-state" id="wsState"><i></i></div>
       <p class="ws-warn" id="wsWarn" hidden>这台电脑的系统加密不可用，登录态只保留到本次关闭；下次打开要重新输密码。</p>
-      <div class="ws-grid">
-        <div class="m"><b>票据箱</b><span>投递、四道关、三色出口（下面已接入）</span><em>v0.2 已接入</em></div>
-        <div class="m"><b>账本</b><span>已入账票据台账、序号与拼版同号、可导出 Excel 明细表（下面已接入）</span><em>v0.2 已接入</em></div>
-        <div class="m"><b>打印管家</b><span>已入账票据 → A4 横向 2×2 真实票据拼版（下面已接入）</span><em>v0.2 已接入</em></div>
-        <div class="m"><b>对账</b><span>一人公司流水佐证与未收/待付 · 个人报销票据×行程（下面已接入）</span><em>v0.2 已接入</em></div>
-        <div class="m"><b>报表</b><span>月度汇总、费用分类占比（1 个图）、可导出报表（下面已接入）</span><em>v0.2 已接入</em></div>
+      <div class="doors" id="doorBar">
+        <button type="button" class="door door-personal" id="door-personal" data-act="sp-door" data-sp="personal">
+          <span class="door-tag">个人</span><b>个人报销</b><span class="door-sub" id="doorSub-personal">个人垫付的差旅 / 招待票</span>
+        </button>
+        <button type="button" class="door door-company" id="door-company" data-act="sp-door" data-sp="company">
+          <span class="door-tag">公账</span><b>一人公司</b><span class="door-sub" id="doorSub-company">公司经营相关的票</span>
+        </button>
       </div>
-      <div id="wsInbox"></div>
-      <div id="wsLedger"></div>
-      <div id="wsPrint"></div>
-      <div id="wsReconcile"></div>
-      <div id="wsReport"></div>
-      <div id="wsConfig"></div>
-      <p class="ws-note">账号只用来激活与登录；发票、流水、报销数据、配置全部存在这台电脑上，不上传。</p>
+      <div class="ws-nav" id="wsNav"></div>
+      <div id="wsInbox" class="ws-pane"></div>
+      <div id="wsLedger" class="ws-pane" hidden></div>
+      <div id="wsPrint" class="ws-pane" hidden></div>
+      <div id="wsReconcile" class="ws-pane" hidden></div>
+      <div id="wsReport" class="ws-pane" hidden></div>
     </div>
-    <div class="ws-foot">
-      <button type="button" class="btn-ghost" data-act="wiz-open">打开配置向导</button>
-      <button type="button" class="btn-ghost" data-act="ws-restore-backup" id="wsRestoreBackup">恢复上次自动备份</button>
-      <button type="button" class="btn-ghost" data-act="ws-import">从文件恢复（换电脑用）</button>
-      <button type="button" class="btn-ghost" data-act="ws-export">导出配置包</button>
-      <button type="button" class="btn-ghost" data-act="print-calibration">试印校准页</button>
-      <button type="button" class="btn-ghost" data-act="print-sample">示例拼版</button>
-      <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
-      <p class="foot-note" id="wsFootNote">配置存在本机；生成 PDF 后纸张方向选「横向」、用默认页边距（不用改），「打印方式」选「实际大小 / 100%」。</p>
-      <p class="foot-note" id="wsBackupNote">备份说明：每次保存配置，程序会自动把上一份完整设置留成备份（不用你手动导文件）；改坏了点上面的「恢复上次自动备份」一键回退。「导出配置包」是把全部设置打包成一个文件带走，只在换电脑 / 给别的机器用的时候才需要。</p>
-    </div>
+    <details class="ws-more" id="wsMore">
+      <summary>设置 · 备份 · 打印校准</summary>
+      <div class="ws-body" style="padding-bottom:0">
+        <div id="wsConfig"></div>
+        <p class="ws-note">账号只用来激活与登录；发票、流水、报销数据、配置全部存在这台电脑上，不上传。</p>
+      </div>
+      <div class="ws-foot">
+        <button type="button" class="btn-ghost" data-act="wiz-open">打开配置向导</button>
+        <button type="button" class="btn-ghost" data-act="ws-restore-backup" id="wsRestoreBackup">恢复上次自动备份</button>
+        <button type="button" class="btn-ghost" data-act="ws-import">从文件恢复（换电脑用）</button>
+        <button type="button" class="btn-ghost" data-act="ws-export">导出配置包</button>
+        <button type="button" class="btn-ghost" data-act="print-calibration">试印校准页</button>
+        <button type="button" class="btn-ghost" data-act="print-sample">示例拼版</button>
+        <button type="button" class="btn-ghost" data-act="home">返回启动卡</button>
+        <p class="foot-note" id="wsFootNote">配置存在本机；生成 PDF 后纸张方向选「横向」、用默认页边距（不用改），「打印方式」选「实际大小 / 100%」。</p>
+        <p class="foot-note" id="wsBackupNote">备份说明：每次保存配置，程序会自动把上一份完整设置留成备份（不用你手动导文件）；改坏了点上面的「恢复上次自动备份」一键回退。「导出配置包」是把全部设置打包成一个文件带走，只在换电脑 / 给别的机器用的时候才需要。</p>
+      </div>
+    </details>
   </div>
 
   <p class="bottom">票搭子 · 本地版 · 票据只留在你的电脑上</p>
@@ -573,11 +613,12 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.21";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.22";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",
-    acct: "piaodazi_v1_acct"
+    acct: "piaodazi_v1_acct",
+    space: "piaodazi_v1_space"
   };
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
@@ -663,7 +704,7 @@
     var sc = $("setupCard");
     if(sc) sc.hidden = name !== "setup";
     if(name === "login" || name === "verify") setTab(name, false);
-    if(name === "main"){ renderMain(); if(window.PDZSetup) window.PDZSetup.enter(); if(window.PDZInbox) window.PDZInbox.enter(); if(window.PDZLedger) window.PDZLedger.enter(); if(window.PDZPrint) window.PDZPrint.enter(); if(window.PDZReconcile) window.PDZReconcile.enter(); if(window.PDZReport) window.PDZReport.enter(); }
+    if(name === "main"){ renderMain(); spEnter(); if(window.PDZSetup) window.PDZSetup.enter(); if(window.PDZInbox) window.PDZInbox.enter(); if(window.PDZLedger) window.PDZLedger.enter(); if(window.PDZPrint) window.PDZPrint.enter(); if(window.PDZReconcile) window.PDZReconcile.enter(); if(window.PDZReport) window.PDZReport.enter(); }
     fitWindow();
   }
 
@@ -782,6 +823,128 @@
     btn.textContent = "申请注册 · 一分钟开通";
     $("enterNote").textContent = "填邮箱、姓名提交申请 → 邮箱收 6 位验证码 → 设个密码。只收邮箱和姓名，不收手机号。";
   }
+
+  /* ================= v0.2.22 双空间分家：两扇门、两套界面、顶栏一个切换入口 =================
+     概念（设计稿 19/20 章）：个人报销 与 一人公司 是两个完全隔开的工作台，
+     各有自己的主色、称呼、导航和账；不同屏并排、不合账，只留门牌一键切换。 */
+  var SP_KEYS = ["personal", "company"];
+  var SP_NAME = { personal: "个人报销", company: "一人公司" };
+  var SP_NAV = {
+    personal: [
+      { id: "inbox", label: "票据箱" },
+      { id: "reconcile", label: "报销核对" },
+      { id: "report", label: "报销汇总" },
+      { id: "print", label: "打印" }
+    ],
+    company: [
+      { id: "inbox", label: "票据箱" },
+      { id: "ledger", label: "账本" },
+      { id: "reconcile", label: "对账" },
+      { id: "report", label: "报表" },
+      { id: "print", label: "打印" }
+    ]
+  };
+  var SP_SLOT = { inbox: "wsInbox", ledger: "wsLedger", reconcile: "wsReconcile", report: "wsReport", print: "wsPrint" };
+  var SP_MOD = { inbox: "PDZInbox", ledger: "PDZLedger", reconcile: "PDZReconcile", report: "PDZReport", print: "PDZPrint" };
+  var spState = { cur: "", tab: "inbox", profile: null };
+
+  function spEnabled(){
+    var p = spState.profile;
+    if(!p || !p.spaces) return [];
+    return SP_KEYS.filter(function(k){ return p.spaces[k] && p.spaces[k].enabled; });
+  }
+  function spSaved(){
+    // v0.2.22：优先主进程 ui.json（同步落盘），localStorage 兜底
+    var s = (H && H.shellSpace) || load(LS.space);
+    return s === "company" ? "company" : "personal";
+  }
+  function spLoadProfile(){
+    if(!H || !H.profileGet) return Promise.resolve(spState.profile);
+    return H.profileGet().then(function(r){
+      if(r && r.ok && r.profile) spState.profile = r.profile;
+      return spState.profile;
+    }).catch(function(){ return spState.profile; });
+  }
+  function spApply(notify){
+    var k = spState.cur || "personal";
+    var card = $("mainCard");
+    if(card){
+      card.classList.toggle("sp-personal", k === "personal");
+      card.classList.toggle("sp-company", k === "company");
+    }
+    // 两扇门：当前这扇亮着，另一扇就是切换入口
+    SP_KEYS.forEach(function(s){
+      var d = $("door-" + s);
+      if(!d) return;
+      var sp = (spState.profile && spState.profile.spaces && spState.profile.spaces[s]) || null;
+      var dis = !!(spState.profile && sp && sp.enabled === false);
+      d.className = "door door-" + s + (s === k ? " on" : "") + (dis ? " off" : "");
+      d.disabled = dis;
+      var sub = $("doorSub-" + s);
+      if(sub){
+        var e = (sp && sp.entity) || {};
+        var nm = String(e.name || "");
+        if(nm.length > 13) nm = nm.slice(0, 13) + "…";
+        sub.textContent = dis ? "没启用（配置里可开）" : (nm || (s === "personal" ? "个人垫付的差旅 / 招待票" : "公司经营相关的票"));
+      }
+    });
+    // 导航页签随空间变
+    var items = SP_NAV[k] || SP_NAV.personal;
+    if(!items.some(function(it){ return it.id === spState.tab; })) spState.tab = "inbox";
+    var nav = $("wsNav");
+    if(nav){
+      nav.innerHTML = items.map(function(it){
+        return '<button type="button" class="ws-tab' + (it.id === spState.tab ? " on" : "") + '" data-act="sp-tab" data-tab="' + it.id + '">' + it.label + '</button>';
+      }).join("");
+    }
+    // 只显示当前页签的模块
+    Object.keys(SP_SLOT).forEach(function(id){
+      var el = $(SP_SLOT[id]);
+      if(el) el.hidden = id !== spState.tab;
+    });
+    window.__PDZSpace = k;
+    if(notify){
+      ["PDZInbox", "PDZLedger", "PDZReconcile", "PDZReport", "PDZPrint"].forEach(function(nm){
+        var m = window[nm];
+        if(m && m.setSpace){ try { m.setSpace(k); } catch(e){} }
+      });
+    }
+    fitWindow();
+  }
+  function spEnter(){
+    if(!spState.cur) spState.cur = spSaved();
+    window.__PDZSpace = spState.cur;
+    spApply(false);
+    spLoadProfile().then(function(){
+      var en = spEnabled();
+      if(en.length && en.indexOf(spState.cur) < 0){ spState.cur = en[0]; spState.tab = "inbox"; }
+      window.__PDZSpace = spState.cur;
+      spApply(true);
+    });
+  }
+  function spSwitchTo(k){
+    if(!k || k === spState.cur) return;
+    var en = spEnabled();
+    if(en.length && en.indexOf(k) < 0) return;
+    spState.cur = k;
+    spState.tab = "inbox";
+    store(LS.space, k);
+    if (H && H.shellSetSpace) { try { H.shellSetSpace(k); } catch(e){} }
+    window.__PDZSpace = k;
+    spApply(true);
+  }
+  function spTab(tb){
+    if(!tb || tb === spState.tab) return;
+    spState.tab = tb;
+    spApply(false);
+    var m = window[SP_MOD[tb]];
+    if(m && m.enter){ try { m.enter(); } catch(e){} }
+  }
+  window.PDZShell = {
+    current: function(){ return spState.cur || "personal"; },
+    switchTo: spSwitchTo,
+    refresh: function(){ return spLoadProfile().then(function(){ spApply(false); }); }
+  };
 
   function renderMain(){
     var s = state.session || {};
@@ -1125,6 +1288,17 @@
     if(act === "logout"){
       e.preventDefault();
       doLogout();
+      return;
+    }
+    if(act === "sp-door"){
+      e.preventDefault();
+      if(el.disabled) return;
+      spSwitchTo(el.getAttribute("data-sp") || "");
+      return;
+    }
+    if(act === "sp-tab"){
+      e.preventDefault();
+      spTab(el.getAttribute("data-tab") || "inbox");
       return;
     }
     if(act === "recheck"){

@@ -65,10 +65,11 @@
       try { var pr = await H.profileGet(); if (pr && pr.ok && pr.profile) st.profile = pr.profile; } catch (e) {}
     }
     var en = enabledSpaces();
+    if (window.__PDZSpace === "personal" || window.__PDZSpace === "company") st.space = window.__PDZSpace;
     if (!st.space) st.space = en.length ? en[0] : "personal";
     await load(st.space);
-    // 第一次进来：当前空间没票、另一扇门有票 → 自动切到有票的那扇
-    if (!st.picked && !st.month && st.data && st.data.ok && st.data.summary && !st.data.summary.count) {
+    // 第一次进来：当前空间没票、另一扇门有票 → 自动切到有票的那扇（v0.2.22：双门分家后不再自动串门）
+    if (!window.PDZShell && !st.picked && !st.month && st.data && st.data.ok && st.data.summary && !st.data.summary.count) {
       var hasManual = st.data.company && st.data.company.totals && ((st.data.company.totals.confirmed_count || 0) + (st.data.company.totals.pending_count || 0)) > 0;
       if (!hasManual && en.length > 1) {
         var other = en.filter(function (k) { return k !== st.space; })[0];
@@ -392,8 +393,10 @@
       var act = btn.getAttribute("data-act");
       if (act === "rep-space") {
         ev.preventDefault();
+        var rk = btn.getAttribute("data-space");
+        if (window.PDZShell) { window.PDZShell.switchTo(rk); return; } // v0.2.22：空间切换统一走顶部门牌
         st.picked = true;
-        st.space = btn.getAttribute("data-space");
+        st.space = rk;
         st.month = "all"; st.msg = { kind: "", text: "" };
         load(st.space).then(render);
       } else if (act === "rep-export") { ev.preventDefault(); doExport(); }
@@ -407,8 +410,16 @@
     });
   }
 
+  function setSpace(k) {
+    if (k !== "personal" && k !== "company") return;
+    if (st.space === k) return;
+    st.space = k; st.month = "all"; st.msg = { kind: "", text: "" }; st.picked = true;
+    load(k).then(render);
+  }
+
   window.PDZReport = {
     enter: function () { bind(); return enter(); },
+    setSpace: setSpace,
     onInboxChanged: function () { return load(st.space).then(render); },
     onDataChanged: function () { return load(st.space).then(render); },
     _state: st
