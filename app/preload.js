@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld("piaodazi", {
   // v0.2.19 文件夹批量投递（自动过筛）
   folderScanPick: () => ipcRenderer.invoke("folder_scan:pick"),
   folderScanRun: (target) => ipcRenderer.invoke("folder_scan:run", target),
+  folderScanPreview: (file) => ipcRenderer.invoke("folder_scan:preview", file),
+  folderScanOpen: (file) => ipcRenderer.invoke("folder_scan:open", file),
   onScanProgress: (cb) => ipcRenderer.on("folder-scan-progress", (_e, d) => { try { cb(d); } catch (err) {} }),
   inboxImportPaths: (paths, space) => ipcRenderer.invoke("inbox:import-paths", paths, space),
   // v0.2.22 双门分家：上次所在的门（主进程 ui.json 同步落盘；启动时一次性读入，切门时写回）

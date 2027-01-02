@@ -397,9 +397,9 @@
         h += '<div class="ibx-scan-row ' + cls + '">' +
           '<input type="checkbox"' + (it.subject ? " checked" : "") + ' data-file="' + esc(it.file) + '" style="margin-top:2px">' +
           '<div><span class="v">' + (it.subject ? "✓ " : "⚠ ") + esc(f.ticket_type || "票据") + (f.amount_total ? " · ¥" + esc(f.amount_total) : "") + (f.invoice_no ? " · 发票号 " + esc(f.invoice_no) : "") + (f.invoice_date ? " · " + esc(f.invoice_date) : "") + '</span>' +
-          '<span class="fn">' + esc(it.name) + ' · ' + esc(subj) + (it.plate ? " · " + esc(it.plate) : "") + '</span></div></div>';
+          '<span class="fn"><a class="fn-link" role="button" tabindex="0" data-act="inbox-scan-pv" data-file="' + esc(it.file) + '" title="点这里看原票">' + esc(it.name) + '</a> · ' + esc(subj) + (it.plate ? " · " + esc(it.plate) : "") + '</span></div></div>';
       } else if (it.status === "unreadable") {
-        h += '<div class="ibx-scan-row info"><span>△ ' + esc(it.name) + '：读不出文字（' + esc(it.error || "可能是扫描件") + '），可以再点「投递票据」单独选它（也支持只选一个文件），或用「手填一张」。</span></div>';
+        h += '<div class="ibx-scan-row info"><span>△ <a class="fn-link" role="button" tabindex="0" data-act="inbox-scan-pv" data-file="' + esc(it.file) + '" title="点这里看原票">' + esc(it.name) + '</a>：读不出文字（' + esc(it.error || "可能是扫描件") + '），可以再点「投递票据」单独选它（也支持只选一个文件），或用「手填一张」。</span></div>';
       } else if (it.status === "not_invoice") {
         h += '<div class="ibx-scan-row info"><span>✕ ' + esc(it.name) + '：不像票据，没算进去。</span></div>';
       } else {
@@ -414,7 +414,7 @@
     var nSel = 0;
     (s.items || []).forEach(function (it) { if (it.status === "invoice" && it.subject) nSel++; });
     h += '<div class="apply-actions" style="margin-top:10px">' +
-      '<button type="button" class="btn-ok" data-act="inbox-scan-import"' + (s.importing ? " disabled" : "") + '>' + (s.importing ? "投递中…" : "勾选增加票据") + '</button>' +
+      '<button type="button" class="btn-ok" id="ibxScanImportBtn" data-act="inbox-scan-import"' + (s.importing ? " disabled" : "") + '>' + (s.importing ? "投递中…" : "增加票据") + '</button>' +
       '<span class="ibx-scan-tip">勾选框默认勾上「主体对上」的票；想全要就自己把 ⚠ 的也勾上，不想要的取消勾。</span>' +
       '</div></div>';
     return h;
@@ -516,6 +516,106 @@
     if (r && !r.ok) { msg("err", r.error || "打不开原件"); render(); }
   }
 
+  /* ---------------- v0.2.24 过筛列表点文件名 → 弹窗看原票 ---------------- */
+  var pvSeq = 0, pvPdfP = null;
+  function pvClose() {
+    pvSeq++;
+    var m = $("ibxPv");
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+    document.removeEventListener("keydown", pvKey, true);
+  }
+  function pvKey(ev) { if (ev.key === "Escape") { ev.preventDefault(); pvClose(); } }
+  function pvLoadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("加载不了 " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function pvLoadPdfjs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pvPdfP) return pvPdfP;
+    pvPdfP = (async function () {
+      if (!window.pdfjsWorker) await pvLoadScript("../vendor/pdfjs/pdf.worker.js");
+      if (!window.pdfjsLib) await pvLoadScript("../vendor/pdfjs/pdf.js");
+      if (!window.pdfjsLib) throw new Error("pdf.js 没加载上");
+      return window.pdfjsLib;
+    })();
+    pvPdfP.catch(function () { pvPdfP = null; });
+    return pvPdfP;
+  }
+  async function pvOpen(file) {
+    if (!file) return;
+    pvClose();
+    var my = ++pvSeq;
+    var mask = document.createElement("div");
+    mask.id = "ibxPv";
+    mask.className = "ibx-pv-mask";
+    mask.innerHTML = '<div class="ibx-pv" role="dialog" aria-modal="true">' +
+      '<div class="ibx-pv-hd"><b id="ibxPvName">原票预览</b>' +
+      '<span class="ibx-pv-tools"><button type="button" class="btn-ghost" data-act="inbox-pv-sys" data-file="' + esc(file) + '">用系统程序打开</button>' +
+      '<button type="button" class="btn-ghost" id="ibxPvClose" data-act="inbox-pv-close">关闭</button></span></div>' +
+      '<div class="ibx-pv-bd" id="ibxPvBd"><p class="ibx-pv-tip">正在打开原票…</p></div></div>';
+    document.body.appendChild(mask);
+    document.addEventListener("keydown", pvKey, true);
+    mask.addEventListener("mousedown", function (ev) { if (ev.target === mask) pvClose(); });
+    var r = null;
+    try { r = await H.folderScanPreview(file); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
+    if (my !== pvSeq || !$("ibxPv")) return;
+    var nm = $("ibxPvName"), bd = $("ibxPvBd");
+    if (nm) nm.textContent = (r && r.name) || "原票预览";
+    if (!r || !r.ok) {
+      if (bd) bd.innerHTML = '<p class="ibx-pv-err">' + esc((r && r.error) || "打不开这个文件") + '。可以点右上角「用系统程序打开」看原件。</p>';
+      return;
+    }
+    if (r.kind === "image") {
+      if (bd) bd.innerHTML = '<img class="ibx-pv-img" alt="原票" src="data:' + esc(r.mime || "image/png") + ';base64,' + r.b64 + '">';
+      return;
+    }
+    if (bd) bd.innerHTML = '<p class="ibx-pv-tip">正在打开 PDF 原票…</p>';
+    try {
+      var lib = await pvLoadPdfjs();
+      if (my !== pvSeq || !$("ibxPv")) return;
+      var bin = atob(r.b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var doc = await lib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+      if (my !== pvSeq || !$("ibxPv")) return;
+      var maxP = Math.min(doc.numPages, 4);
+      bd.innerHTML = "";
+      for (var p = 1; p <= maxP; p++) {
+        if (my !== pvSeq) return;
+        var page = await doc.getPage(p);
+        var w0 = page.getViewport({ scale: 1 }).width || 640;
+        var scale = Math.min(2.2, Math.max(0.6, 640 / w0));
+        var vp = page.getViewport({ scale: scale });
+        var cv = document.createElement("canvas");
+        cv.className = "ibx-pv-page";
+        var dpr = window.devicePixelRatio || 1;
+        cv.width = Math.floor(vp.width * dpr);
+        cv.height = Math.floor(vp.height * dpr);
+        cv.style.width = Math.floor(vp.width) + "px";
+        cv.style.height = Math.floor(vp.height) + "px";
+        var ctx = cv.getContext("2d");
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        }
+        bd.appendChild(cv);
+      }
+      if (doc.numPages > maxP) {
+        var more = document.createElement("p");
+        more.className = "ibx-pv-tip";
+        more.textContent = "这份 PDF 共 " + doc.numPages + " 页，这里只预览前 " + maxP + " 页；看全份点右上角「用系统程序打开」。";
+        bd.appendChild(more);
+      }
+    } catch (e) {
+      if (my !== pvSeq || !$("ibxPv")) return;
+      if (bd) bd.innerHTML = '<p class="ibx-pv-err">PDF 没画出来（' + esc(String((e && e.message) || e).slice(0, 80)) + '）。可以点右上角「用系统程序打开」看原件。</p>';
+    }
+  }
+
   /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function (ev) {
     var el = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
@@ -525,6 +625,9 @@
     var id = el.getAttribute("data-id") || "";
 
     if (act === "inbox-scan") { ev.preventDefault(); doDeliver(); return; }
+    if (act === "inbox-scan-pv") { ev.preventDefault(); pvOpen(el.getAttribute("data-file") || ""); return; }
+    if (act === "inbox-pv-close") { ev.preventDefault(); pvClose(); return; }
+    if (act === "inbox-pv-sys") { ev.preventDefault(); var pvF = el.getAttribute("data-file") || ""; if (pvF && H.folderScanOpen) H.folderScanOpen(pvF); return; }
     if (act === "inbox-scan-close") { ev.preventDefault(); st.scan = null; render(); return; }
     if (act === "inbox-scan-import") { ev.preventDefault(); doScanImport(); return; }
     if (act === "inbox-new") { ev.preventDefault(); doNew(); return; }
@@ -544,6 +647,14 @@
     if (act === "inbox-reject") { ev.preventDefault(); decide(id, "reject"); return; }
     if (act === "inbox-reopen") { ev.preventDefault(); decide(id, "reopen"); return; }
     if (act === "inbox-open") { ev.preventDefault(); openFile(id); return; }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var t = ev.target;
+    if (!t || !t.getAttribute || t.getAttribute("data-act") !== "inbox-scan-pv") return;
+    ev.preventDefault();
+    pvOpen(t.getAttribute("data-file") || "");
   });
 
   document.addEventListener("change", function (ev) {

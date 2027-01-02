@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.23）
+- `app/`　Electron 桌面应用源码（v0.2.24）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.23.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.24.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,25 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.23.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.23.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.24.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.23 → v0.2.24（2027-01-02，过筛结果点文件名弹窗看原票 + 界面三处微调）
+
+- **大鱼反馈**（截图三张）：
+  1. 底部「设置 · 备份 · 打印校准」折叠区要往右挪（展开三角标被卡片圆角切掉）→ `.ws-more` 原来贴 `#mainCard` 左边（0 内边距），现改 `padding:12px 22px 10px`，与 `.ws-body` 正文左缘对齐（约 5mm）
+  2. 过筛结果导入按钮「勾选增加票据」换行 → 文案改 **「增加票据」**（`app/renderer/inbox.js`，按钮加 `#ibxScanImportBtn`），并加 CSS `.ibx-scan .apply-actions .btn-ok{flex:none;white-space:nowrap}` 防被右侧说明文字挤压
+  3. 过筛列表里不确定的票据（⚠ 行）勾选前想先看原票 → `scanHtml()` 票据行与「读不出文字」行的文件名由灰字改为可点链接 `.fn-link`（黑色 #0F1720 / 600 加粗 / 虚线下划线 / hover 主题色，`data-act="inbox-scan-pv" data-file=…`，回车/空格也能触发）；点击弹窗看原票：
+     - 主进程新增 IPC `folder_scan:preview`（校验存在/大小 ≤60MB/白名单 png jpg jpeg bmp webp gif pdf，图片与 PDF 均回 `{kind,name,mime,b64}`）与 `folder_scan:open`（`shell.openPath` 系统程序打开）；preload 新增 `folderScanPreview / folderScanOpen`
+     - 渲染层 `pvOpen(file)`：`#ibxPv` 遮罩 + 弹窗（标题=文件名、右上「用系统程序打开」「关闭」）；图片直接 `<img>` 显示 data URL；PDF 懒加载内置 `../vendor/pdfjs/pdf.worker.js` + `pdf.js`（假 worker 主线程运行），最多画前 4 页到 canvas（按 640px 宽、devicePixelRatio 缩放），超出提示「看全份点右上角」；失败兜底文案 + 系统打开；点「关闭」/ESC/点遮罩空白处关闭；连点只保留一个弹窗
+     - 兜底：主窗口 `webPreferences.backgroundThrottling:false` —— 窗口被遮挡/最小化时渲染层定时器不被节流，否则 pdf.js 假 worker 收发消息会被拖慢到十几秒才画出
+- 测试：新增 e2e `e2e_v0224_pv.js` 21 项全过（折叠区左缘对齐 / 按钮文案「增加票据」且单行 ≤42px / 文件名黑色加粗可点 / ⚠ 行与 ✓ 行 PDF 弹窗 canvas 画出（约 0.2 秒）/ 图片票弹窗直显 data:image/png / 关闭、ESC、点遮罩 / 列表保留可继续投递 / 连点不叠加）；回归 inbox 42、space 42 全过；R48 脱敏扫描 0 命中
+- v0.2.24 安装包 SHA-256 d9e2577ba12e2bba5149b63500389d81c6b9c50607d794ef5df781462267693c
 
 ### v0.2.22 → v0.2.23（2027-01-02，一人公司七页签 + 垫付报销单独板块 + 账目/应付/应收）
 
@@ -304,6 +316,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.24` 2027-01-02　过筛结果点发票文件名弹窗看原票（图片直显、PDF 内置画出前几页）；文件名黑色加粗好认；导入按钮改名「增加票据」一行放下；底部折叠区右移不与三角标重叠
 - `v0.2.23` 2027-01-02　一人公司七页签（工作台·票据箱·垫付报销·账目·应付·应收·打印）+ 工作台 KPI/待办一键去处理 + 垫付报销三态（待报销→已报待付→已付核销）+ 对账拆成应付/应收 + 账本更名账目与月度报表往返
 - `v0.2.22` 2027-01-02　双空间分家：个人报销 / 一人公司两扇门（门牌切换、各记各的账互不串门、记住上次所在门）；录票表单只留主要栏，「更多（选填）」折叠；设置 · 备份 · 打印校准收进折叠区
 - `v0.2.21` 2027-01-02　导入按钮恢复一行式「勾选增加票据」，删「自动核对」副行

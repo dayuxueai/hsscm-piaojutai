@@ -135,7 +135,7 @@
   .ws-tab:hover{background:#F5F7FA}
   .ws-tab.on{background:var(--sp-bg);color:var(--sp);border-color:var(--sp-line);font-weight:600}
   .ws-pane{margin-top:2px}
-  .ws-more{margin:2px 0 6px;border-top:1px solid #EEF1F4;padding-top:12px}
+  .ws-more{margin:2px 0 0;border-top:1px solid #EEF1F4;padding:12px 22px 10px}
   .ws-more summary{cursor:pointer;font-size:12px;color:#8A93A0;outline:none;user-select:none}
   .ws-more summary:hover{color:var(--sp)}
   .ws-more .ws-foot{padding:12px 0 4px}
@@ -230,7 +230,22 @@
   .ibx-scan-row.warn .v{color:#8A6A1A;font-weight:600}
   .ibx-scan-row.info{color:#8A93A0}
   .ibx-scan-row .fn{display:block;font-size:11px;color:#8A93A0;margin-top:2px;word-break:break-all}
+  .ibx-scan-row .fn-link{color:#0F1720;font-weight:600;font-size:12px;cursor:pointer;text-decoration:none;border-bottom:1px dashed #9AA7B5}
+  .ibx-scan-row .fn-link:hover{color:var(--sp);border-bottom-color:var(--sp)}
+  .ibx-scan-row.info .fn-link{font-size:12px}
+  .ibx-pv-mask{position:fixed;inset:0;background:rgba(14,23,34,.58);display:flex;align-items:center;justify-content:center;padding:24px;z-index:9999}
+  .ibx-pv{background:#fff;border-radius:14px;width:min(780px,94vw);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(10,18,28,.35);overflow:hidden}
+  .ibx-pv-hd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #EEF1F4;flex:none}
+  .ibx-pv-hd b{flex:1;min-width:0;font-size:13px;font-weight:600;color:#141C26;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ibx-pv-tools{display:flex;gap:6px;flex:none}
+  .ibx-pv-tools .btn-ghost{padding:5px 10px;font-size:12px;border-radius:7px}
+  .ibx-pv-bd{flex:1;overflow:auto;background:#F3F5F8;padding:14px;text-align:center}
+  .ibx-pv-img{max-width:100%;height:auto;border-radius:8px;box-shadow:0 2px 10px rgba(16,24,40,.12);background:#fff}
+  .ibx-pv-page{display:block;margin:0 auto 12px;border-radius:6px;box-shadow:0 2px 10px rgba(16,24,40,.12);background:#fff;max-width:100%}
+  .ibx-pv-tip{font-size:12.5px;color:#6B7480;margin:10px 0}
+  .ibx-pv-err{font-size:12.5px;color:#B42318;margin:10px 0;line-height:1.7}
   .ibx-scan-tip{font-size:11.5px;color:#8A93A0;margin-left:10px;line-height:1.5}
+  .ibx-scan .apply-actions .btn-ok{flex:none;white-space:nowrap}
   .ibx-filters{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
   .ibx-f{border:1px solid #D6DCE3;background:#fff;border-radius:999px;font-family:inherit;font-size:11.5px;padding:3px 9px;cursor:pointer;color:#4A525C}
   .ibx-f.on{border-color:#24425F;background:#24425F;color:#fff}
@@ -369,7 +384,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.23</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.24</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -615,7 +630,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.23";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.24";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",

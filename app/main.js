@@ -271,7 +271,8 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: false,
+      backgroundThrottling: false
     }
   });
 
@@ -518,6 +519,31 @@ function registerIpc() {
       try { if (e && e.sender && !e.sender.isDestroyed()) e.sender.send("folder-scan-progress", { done, total, name }); } catch (_) {}
     };
     return folderScan.scanPaths(list, { profiles, ocrImage: runOcr, onProgress, folderLabel: label });
+  });
+  // v0.2.24 过筛列表点文件名 → 弹窗看原票：图片直接回 data URL；PDF 回字节让渲染层用内置 pdf.js 画
+  ipcMain.handle("folder_scan:preview", async (e, file) => {
+    const f = String(file || "");
+    if (!f) return { ok: false, error: "没给文件" };
+    let st0;
+    try { st0 = fs.statSync(f); } catch (_) { return { ok: false, error: "文件不在了（可能被移走或改名）" }; }
+    if (!st0.isFile()) return { ok: false, error: "不是文件" };
+    if (st0.size > 60 * 1024 * 1024) return { ok: false, error: "文件太大（超过 60MB），预览不了" };
+    const ext = path.extname(f).toLowerCase();
+    const imgMime = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp", ".webp": "image/webp", ".gif": "image/gif" };
+    const mime = imgMime[ext] || (ext === ".pdf" ? "application/pdf" : "");
+    if (!mime) return { ok: false, error: "这种文件预览不了（只支持图片和 PDF）" };
+    try {
+      const buf = fs.readFileSync(f);
+      return { ok: true, kind: ext === ".pdf" ? "pdf" : "image", name: path.basename(f), mime, b64: buf.toString("base64") };
+    } catch (er) {
+      return { ok: false, error: "读文件失败：" + String((er && er.message) || er).slice(0, 80) };
+    }
+  });
+  ipcMain.handle("folder_scan:open", async (e, file) => {
+    const f = String(file || "");
+    try { if (!f || !fs.existsSync(f)) return { ok: false, error: "文件不在了" }; } catch (_) { return { ok: false, error: "文件不在了" }; }
+    const msg = await shell.openPath(f);
+    return msg ? { ok: false, error: msg } : { ok: true };
   });
   ipcMain.handle("inbox:import-paths", (e, paths, space) => {
     const prof = currentProfile();
