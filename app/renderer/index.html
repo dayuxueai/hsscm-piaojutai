@@ -65,6 +65,7 @@
   .field input.code{letter-spacing:6px;font-size:15px;font-variant-numeric:tabular-nums}
   .chk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#4A525C;line-height:1.5;margin:8px 0}
   .chk input{margin:2px 0 0}
+  .chk a{color:#2563EB;text-decoration:underline;cursor:pointer}
   .apply-actions{display:flex;align-items:center;gap:10px;margin-top:12px}
   .btn-ghost{border:1px solid #D8DEE5;background:#fff;color:#3E4652;font-family:inherit;font-size:13px;padding:9px 16px;border-radius:9px;cursor:pointer}
   .btn-ghost:hover{border-color:#24425F;color:#24425F}
@@ -311,7 +312,7 @@
         <div class="logo">搭</div>
         <div>
           <h1>票搭子</h1>
-          <p>有搭子，不费事。 · v<span id="verText">0.2.13</span> · 断网可用</p>
+          <p>有搭子，不费事。 · v<span id="verText">0.2.14</span> · 断网可用</p>
         </div>
       </div>
       <button type="button" class="head-link" data-act="recheck">刷新公告</button>
@@ -337,7 +338,7 @@
         <label for="apWhy">用途（选填）</label>
         <input type="text" id="apWhy" placeholder="一句话，比如：一家三口的小店记账" maxlength="50" autocomplete="off">
       </div>
-      <label class="chk"><input type="checkbox" id="apAgree"><span>我已阅读并同意《用户协议》与《隐私政策》</span></label>
+      <label class="chk"><input type="checkbox" id="apAgree"><span>我已阅读并同意<a href="https://dayuxueai.github.io/hsscm-piaojutai/terms.html" data-act="open-link" data-url="https://dayuxueai.github.io/hsscm-piaojutai/terms.html">《用户协议》</a>与<a href="https://dayuxueai.github.io/hsscm-piaojutai/privacy.html" data-act="open-link" data-url="https://dayuxueai.github.io/hsscm-piaojutai/privacy.html">《隐私政策》</a>（点书名号可看全文）</span></label>
       <div class="apply-actions">
         <button type="button" class="btn-ok" id="apSubmit">提交申请</button>
         <button type="button" class="btn-ghost" data-act="close-apply">取消</button>
@@ -531,7 +532,7 @@
 <script>
 (function(){
   var H = window.piaodazi || null;
-  var APP_VERSION = (H && H.version) ? H.version : "0.2.13";
+  var APP_VERSION = (H && H.version) ? H.version : "0.2.14";
   var LS = {
     feed: "piaodazi_v1_feed",
     adclose: "piaodazi_v1_adclose",

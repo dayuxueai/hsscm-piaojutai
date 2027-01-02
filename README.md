@@ -4,7 +4,7 @@
 
 本地 Windows 软件：发票、流水、报销，一个人也能管明白。给跑外勤的业务员与一人公司。
 
-- `app/`　Electron 桌面应用源码（v0.2.13）
+- `app/`　Electron 桌面应用源码（v0.2.14）
 - `docs/`　GitHub Pages 落地页（`index.html`、`feed.json`、隐私政策、用户协议）
 - `tools/`　图标生成脚本
 - `docs/server/`　注册发码服务端（零依赖 `server.js` + `install.ps1` 一键安装，部署在台式机 `E:\HansuData\`，见该目录 README）
@@ -16,7 +16,7 @@
 cd app
 npm install
 npm start          # 本地运行
-npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.13.exe
+npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.14.exe
 ```
 
 （国内网络可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 与
@@ -35,13 +35,19 @@ npm run dist       # 打包 → dist/PiaoDaZi-Setup-0.2.13.exe
 
 每次重新打包安装包的顺序：
 1. `cd app && npm run dist` → `dist/PiaoDaZi-Setup-<版本>.exe`；
-2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.13.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
+2. 用 `python -c "import hashlib;print(hashlib.sha256(open(r'dist/PiaoDaZi-Setup-0.2.14.exe','rb').read()).hexdigest())"` 算新值，同步到 `docs/index.html` 的「大小」与「SHA-256」；
 3. 推送到远端（本机 `git push` 不通时走 GitHub API）；
 4. 在 Releases 里给新版本标签上传 exe；**更新文件一律只留最新两个版本**（本地 dist 与 GitHub Release 旧版附件同删，更早的 Release 连同附件一并删除；Git 标签可留作历史）。
 
 > 临时调试可不重打包：在 `%APPDATA%\票搭子\config.json` 写 `{"FEED_URL":"https://..."}` 即可覆盖内置配置。
 
 ## 版本记录
+
+### v0.2.13 → v0.2.14（2027-01-02，协议链接可点击）
+
+- **修复（大鱼 2027-01-02 反馈「用户协议和隐私协议根本点不来，勾选同意不就是欺骗吗」）**：申请注册勾选行的《用户协议》与《隐私政策》此前只是纯文本、无任何点击事件；现改为可点击链接（`data-act="open-link"` → `openExternal` 打开系统浏览器），指向落地页已发布的 `terms.html` / `privacy.html` 全文；`preventDefault` 顺带避免 label 内点链接误触勾选框；勾选行文案加「（点书名号可看全文）」
+- 服务端与协议内容零改动；测试 e2e 全部程序化勾选不受影响
+- v0.2.14 安装包 104.3 MB（109,358,564 B），SHA-256 437fac2b93f244f35bc9b557cea2cee154a8e58a709fc5b62f633fc14fca7760
 
 ### v0.2.12 → v0.2.13（2027-01-02，启动卡状态驱动改版 + 测试隔离修复）
 
@@ -221,6 +227,7 @@ v0.2 六批功能全部落地并一次打包：
 
 ## 版本
 
+- `v0.2.14` 2027-01-02　协议可点击：申请注册勾选行的《用户协议》《隐私政策》改为真链接，打开系统浏览器看全文
 - `v0.2.13` 2027-01-02　启动卡改版：主按钮按账号状态变（申请注册 / 输入验证码激活 / 登录 / 进入工作台），账号行只做状态说明不再重复入口；修自动化测试误写真实数据目录的漏洞
 - `v0.2.12` 2027-01-02　注册引导修复：「申请注册」链接此前误跳激活页导致收不到验证码；激活页新增「去申请注册拿验证码」入口与说明。功能同 v0.2.11
 - `v0.2.11` 2027-01-01　16.1 延迟报销 + 16.3 差旅标准：未报销池累计未报（跨月标黄 + 按发生月小计）；行程登记报销期间/单号并可撤销；提交报销检测历史未报→一起报（按发生月拆行归属）/只报本次留痕；跨期 T07/T08 提示；住宿/伙食超标 S01/S02 标黄 + 必填理由手工确认；台账与明细表加报销期间/报销批次列
